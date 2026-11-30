@@ -169,7 +169,7 @@
 .directoryColumn li svg { flex: 0 0 auto; color: var(--home-soft); }
 
 .guidesGrid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--home-line); border-bottom: 1px solid var(--home-line); }
-.guideCard { position: relative; min-height: 310px; padding: 25px; border-right: 1px solid var(--home-line); }
+.guideCard { position: relative; min-height: 310px; padding: 25px 25px 64px; border-right: 1px solid var(--home-line); }
 .guideCard:last-child { border-right: 0; }
 .guideCard:hover { background: color-mix(in srgb, var(--home-green) 3.5%, transparent); }
 .guideMeta { display: flex; justify-content: space-between; gap: 12px; color: var(--home-green); font: 0.625rem var(--font-geist-mono), monospace; text-transform: uppercase; letter-spacing: 0.08em; }
@@ -178,6 +178,11 @@
 .guideCard p { margin: 0; color: var(--home-muted); font-size: 0.8125rem; line-height: 1.55; }
 .guideArrow { position: absolute; right: 24px; bottom: 22px; color: var(--home-soft); }
 .guideCard:hover .guideArrow { color: var(--home-green); }
+.guideDate { position: absolute; left: 25px; bottom: 24px; color: var(--home-soft); font: 0.625rem var(--font-geist-mono), monospace; text-transform: uppercase; letter-spacing: 0.08em; }
+.guideList { margin: 0; padding: 0; list-style: none; }
+.guideList li a { min-height: 46px; padding: 10px 25px; display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--home-muted); font-size: 0.875rem; border-bottom: 1px solid color-mix(in srgb, var(--home-line) 50%, transparent); }
+.guideList li a:hover { color: var(--home-green); }
+.guideList time { flex: 0 0 auto; color: var(--home-soft); font: 0.6875rem var(--font-geist-mono), monospace; }
 
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; gap: 42px; padding-top: 55px; }

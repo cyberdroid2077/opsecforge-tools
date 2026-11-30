@@ -164,6 +164,27 @@ export function getReviewedPosts(): BlogPostMetadata[] {
   return getAllPosts().filter((post) => post.sourceReviewed || post.qualityReviewed);
 }
 
+// Published posts ordered by their last substantive revision (`updated`, falling back to `date`).
+export function getRecentlyUpdatedPosts(limit: number): BlogPostMetadata[] {
+  return getReviewedPosts()
+    .filter((post) => post.updated || post.date)
+    .sort(
+      (left, right) =>
+        (right.updated ?? right.date).localeCompare(left.updated ?? left.date) ||
+        left.slug.localeCompare(right.slug),
+    )
+    .slice(0, limit);
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// "2026-11-28" -> "Nov 28, 2026", without going through Date and its time zones.
+export function formatPostDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
+  const month = match ? MONTHS[Number(match[2]) - 1] : undefined;
+  return match && month ? `${month} ${Number(match[3])}, ${match[1]}` : isoDate;
+}
+
 export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
   const fullPath = path.join(postsDirectory, `${slug}.md`);
 

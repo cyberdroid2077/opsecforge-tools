@@ -4,7 +4,14 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'node:fs';
-import { addHeadingAnchors, getAllPosts, getPostBySlug, getReviewedPosts } from './blog';
+import {
+  addHeadingAnchors,
+  formatPostDate,
+  getAllPosts,
+  getPostBySlug,
+  getRecentlyUpdatedPosts,
+  getReviewedPosts,
+} from './blog';
 
 vi.mock('node:fs', () => ({
   default: {
@@ -83,6 +90,41 @@ describe('blog utilities', () => {
       }) as any);
 
       expect(getReviewedPosts().map((post) => post.title)).toEqual(['Sourced', 'Reviewed']);
+    });
+  });
+
+  describe('getRecentlyUpdatedPosts', () => {
+    it('orders published posts by updated date, falling back to date, and applies the limit', () => {
+      vi.mocked(fs.existsSync).mockReturnValue(true as any);
+      vi.mocked(fs.readdirSync).mockReturnValue(['old-revised.md', 'new.md', 'mid.md', 'legacy.md', 'tie.md'] as any);
+      vi.mocked(fs.readFileSync).mockImplementation(((path: string) => {
+        const file = String(path);
+        if (file.endsWith('old-revised.md')) {
+          return '---\ntitle: Old Revised\ndate: "2026-01-05"\nupdated: "2026-11-20"\nreviewed: "2026-11-20"\n---\n';
+        }
+        if (file.endsWith('new.md')) {
+          return '---\ntitle: New\ndate: "2026-11-01"\nreviewed: "2026-11-01"\n---\n';
+        }
+        if (file.endsWith('mid.md')) {
+          return '---\ntitle: Mid\ndate: "2026-06-01"\nupdated: "2026-11-10"\nsource_reviewed: "2026-11-10"\n---\n';
+        }
+        if (file.endsWith('tie.md')) {
+          return '---\ntitle: Tie\ndate: "2026-02-01"\nupdated: "2026-11-10"\nreviewed: "2026-11-10"\n---\n';
+        }
+        return '---\ntitle: Legacy\ndate: "2026-03-20"\nupdated: "2026-11-30"\n---\n';
+      }) as any);
+
+      expect(getRecentlyUpdatedPosts(10).map((post) => post.title)).toEqual(['Old Revised', 'Mid', 'Tie', 'New']);
+      expect(getRecentlyUpdatedPosts(2).map((post) => post.title)).toEqual(['Old Revised', 'Mid']);
+    });
+  });
+
+  describe('formatPostDate', () => {
+    it('formats ISO dates without shifting the day and leaves other values alone', () => {
+      expect(formatPostDate('2026-11-28')).toBe('Nov 28, 2026');
+      expect(formatPostDate('2026-01-01')).toBe('Jan 1, 2026');
+      expect(formatPostDate('2026-13-01')).toBe('2026-13-01');
+      expect(formatPostDate('soon')).toBe('soon');
     });
   });
 

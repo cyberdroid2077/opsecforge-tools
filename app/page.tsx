@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { formatPostDate, getRecentlyUpdatedPosts } from '../lib/blog';
 import { primaryToolHrefs, primaryTools, toolGroups } from '../lib/tool-catalog';
 import styles from './home.module.css';
 
@@ -41,26 +42,9 @@ const featuredTools = [
   },
 ];
 
-const featuredArticles = [
-  {
-    label: 'Credential hygiene',
-    title: 'How to Sanitize .env Files Before Sharing',
-    description: 'Learn where heuristic redaction helps, where it can miss, and why human review still matters.',
-    href: '/blog/how-to-sanitize-env-files-before-sharing',
-  },
-  {
-    label: 'Encoding',
-    title: 'Base64 vs Base64URL',
-    description: 'See how the alphabets, padding, and URL-safe variants differ before converting data.',
-    href: '/blog/base64-vs-base64url',
-  },
-  {
-    label: 'Vulnerability analysis',
-    title: 'CVE-2026-33143: OneUptime Webhook Signature Verification',
-    description: 'What the OneUptime advisory affected, how the fix changes the webhook trust boundary, and how to test signed webhook handlers safely.',
-    href: '/blog/cve-2026-33143-webhook-signature-verification-bypass-2026',
-  },
-];
+// The guides section lists the most recently revised articles: three as cards, the rest as a compact list.
+const GUIDE_CARD_COUNT = 3;
+const GUIDE_LIST_COUNT = 6;
 
 const websiteStructuredData = {
   '@context': 'https://schema.org',
@@ -85,6 +69,10 @@ const websiteStructuredData = {
 };
 
 export default function Home() {
+  const recentGuides = getRecentlyUpdatedPosts(GUIDE_CARD_COUNT + GUIDE_LIST_COUNT);
+  const guideCards = recentGuides.slice(0, GUIDE_CARD_COUNT);
+  const guideList = recentGuides.slice(GUIDE_CARD_COUNT);
+
   return (
     <main className={styles.page}>
       <script
@@ -215,22 +203,37 @@ export default function Home() {
           <div className={`${styles.sectionHeading} ${styles.compactHeading}`}>
             <div>
               <p className={styles.sectionIndex}>{'// 03 — Practical guides'}</p>
-              <h2 id="security-guides">Security decisions, explained.</h2>
+              <h2 id="security-guides">Recently updated guides.</h2>
             </div>
             <Link className={styles.textLink} href="/blog">
               View all articles <ArrowRight aria-hidden="true" size={15} />
             </Link>
           </div>
           <div className={styles.guidesGrid}>
-            {featuredArticles.map((article, index) => (
-              <Link className={styles.guideCard} href={article.href} key={article.href}>
-                <div className={styles.guideMeta}><span>0{index + 1}</span><span>{article.label}</span></div>
-                <h3>{article.title}</h3>
-                <p>{article.description}</p>
+            {guideCards.map((post, index) => (
+              <Link className={styles.guideCard} href={`/blog/${post.slug}`} key={post.slug}>
+                <div className={styles.guideMeta}><span>0{index + 1}</span><span>{post.category}</span></div>
+                <h3>{post.title}</h3>
+                <p>{post.description}</p>
+                <time className={styles.guideDate} dateTime={post.updated ?? post.date}>
+                  {post.updated ? 'Updated' : 'Published'} {formatPostDate(post.updated ?? post.date)}
+                </time>
                 <ArrowRight aria-hidden="true" className={styles.guideArrow} size={17} />
               </Link>
             ))}
           </div>
+          {guideList.length > 0 && (
+            <ul className={styles.guideList} aria-label="More recently updated guides">
+              {guideList.map((post) => (
+                <li key={post.slug}>
+                  <Link href={`/blog/${post.slug}`}>
+                    <span>{post.title}</span>
+                    <time dateTime={post.updated ?? post.date}>{formatPostDate(post.updated ?? post.date)}</time>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </main>
