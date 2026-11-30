@@ -44,7 +44,7 @@ const featuredTools = [
 
 // The guides section lists the most recently revised articles: three as cards, the rest as a compact list.
 const GUIDE_CARD_COUNT = 3;
-const GUIDE_LIST_COUNT = 6;
+const GUIDE_LIST_COUNT = 7;
 
 const websiteStructuredData = {
   '@context': 'https://schema.org',

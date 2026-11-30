@@ -1,6 +1,7 @@
 ---
 title: "How to Generate a UUID v4 in Your Browser"
 date: "2026-03-27"
+updated: "2026-11-18"
 reviewed: "2026-11-18"
 description: "Generate a UUID v4 with crypto.randomUUID(). See browser and Node.js support, why it is undefined on plain HTTP pages, and a secure getRandomValues() fallback."
 category: "Developer Tools"

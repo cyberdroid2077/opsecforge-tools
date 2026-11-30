@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { getRecentlyUpdatedPosts } from '../lib/blog';
 import Home from './page';
 
 afterEach(cleanup);
@@ -21,9 +22,23 @@ describe('homepage', () => {
     expect(screen.getByRole('link', { name: /Webhook Signature Verifier/ }).getAttribute('href')).toBe('/tools/webhook-debugger');
     expect(screen.getByRole('link', { name: /File Checksum & Hash Generator/ }).getAttribute('href')).toBe('/tools/hash-generator');
     expect(screen.getByRole('link', { name: /Base64 Converter/ }).getAttribute('href')).toBe('/tools/base64-converter');
-    expect(screen.getByRole('link', { name: /How to Sanitize .env Files Before Sharing/ }).getAttribute('href')).toBe('/blog/how-to-sanitize-env-files-before-sharing');
     expect(screen.getByRole('link', { name: /View complete tools center/ }).getAttribute('href')).toBe('/tools');
     expect(screen.getByRole('link', { name: /View all articles/ }).getAttribute('href')).toBe('/blog');
+  });
+
+  it('lists the ten most recently updated guides, newest first, each with its date', () => {
+    const { container } = render(<Home />);
+    const guideLinks = [...container.querySelectorAll('a[href^="/blog/"]')];
+    const expected = getRecentlyUpdatedPosts(10);
+
+    expect(expected).toHaveLength(10);
+    expect(guideLinks.map((anchor) => anchor.getAttribute('href'))).toEqual(expected.map((post) => `/blog/${post.slug}`));
+    expect(guideLinks.map((anchor) => anchor.querySelector('time')?.getAttribute('dateTime'))).toEqual(
+      expected.map((post) => post.updated ?? post.date),
+    );
+
+    const dates = expected.map((post) => post.updated ?? post.date);
+    expect(dates).toEqual([...dates].sort().reverse());
   });
 
   it('does not link to the noindexed generic tools or to redirected guides', () => {
