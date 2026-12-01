@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, CalendarDays, UserRound } from 'lucide-react';
-import { getAllPosts, getPostBySlug } from '@/lib/blog';
+import { formatPostDate, getAllPosts, getPostBySlug } from '@/lib/blog';
 import SocialShare from '@/components/ui/SocialShare';
 import AdSlot from '@/components/AdSlot';
 import { countWordsInHtml } from '@/lib/ads';
@@ -146,8 +146,15 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500">
             <span className="flex items-center gap-2">
               <CalendarDays size={16} />
-              <time dateTime={post.date}>{post.date}</time>
+              <span>
+                Published <time dateTime={post.date}>{formatPostDate(post.date)}</time>
+              </span>
             </span>
+            {post.updated && post.updated !== post.date && (
+              <span className="text-slate-400">
+                Updated <time dateTime={post.updated}>{formatPostDate(post.updated)}</time>
+              </span>
+            )}
             <span className="flex items-center gap-2">
               <UserRound size={16} />
               <Link href={post.authorUrl} className="underline underline-offset-4 hover:text-emerald-400">
