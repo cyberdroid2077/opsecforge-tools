@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { ArrowRight, CalendarDays } from 'lucide-react';
 import Link from 'next/link';
-import { getReviewedPosts } from '@/lib/blog';
+import { formatPostDate, getRecentlyUpdatedPosts } from '@/lib/blog';
 
 export const metadata: Metadata = {
   title: 'Developer Security Articles',
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function BlogIndex() {
-  const posts = getReviewedPosts();
+  const posts = getRecentlyUpdatedPosts();
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-start p-6 lg:p-24 bg-slate-950 text-slate-300">
@@ -36,9 +36,21 @@ export default function BlogIndex() {
             <Link key={post.slug} href={`/blog/${post.slug}`} className="group">
               <div className="p-8 bg-slate-900/40 border border-slate-800 rounded-3xl hover:border-slate-600 transition-all hover:bg-slate-900/60 relative overflow-hidden">
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-4 text-xs text-slate-500">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-4 text-xs text-slate-500">
                     <CalendarDays size={14} />
-                    <span>{post.date}</span>
+                    {post.updated && post.updated !== post.date ? (
+                      <>
+                        <span className="text-slate-400">
+                          Updated <time dateTime={post.updated}>{formatPostDate(post.updated)}</time>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>Published {formatPostDate(post.date)}</span>
+                      </>
+                    ) : (
+                      <span>
+                        Published <time dateTime={post.date}>{formatPostDate(post.date)}</time>
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-2xl font-bold text-slate-100 group-hover:text-emerald-400 transition-colors mb-4">
                     {post.title}

@@ -165,7 +165,8 @@ export function getReviewedPosts(): BlogPostMetadata[] {
 }
 
 // Published posts ordered by their last substantive revision (`updated`, falling back to `date`).
-export function getRecentlyUpdatedPosts(limit: number): BlogPostMetadata[] {
+// Without a limit, returns all of them.
+export function getRecentlyUpdatedPosts(limit?: number): BlogPostMetadata[] {
   return getReviewedPosts()
     .filter((post) => post.updated || post.date)
     .sort(

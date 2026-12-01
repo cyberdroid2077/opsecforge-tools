@@ -116,6 +116,7 @@ describe('blog utilities', () => {
 
       expect(getRecentlyUpdatedPosts(10).map((post) => post.title)).toEqual(['Old Revised', 'Mid', 'Tie', 'New']);
       expect(getRecentlyUpdatedPosts(2).map((post) => post.title)).toEqual(['Old Revised', 'Mid']);
+      expect(getRecentlyUpdatedPosts().map((post) => post.title)).toEqual(['Old Revised', 'Mid', 'Tie', 'New']);
     });
   });
 
