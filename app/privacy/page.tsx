@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <h1 className="text-4xl font-bold text-slate-100 mb-12">Privacy Policy</h1>
         <div className="prose prose-invert prose-slate lg:prose-lg max-w-none">
           <p className="text-xl text-slate-400 mb-8">
-            This policy describes how tool inputs, aggregate analytics, and site resources are handled.
+            This policy describes how tool inputs, aggregate analytics, browser storage, bug reports, and site resources are handled.
           </p>
           <h2 className="text-slate-100">Tool-input processing</h2>
           <p>
@@ -45,6 +45,25 @@ export default function PrivacyPage() {
           <h2 className="text-slate-100">Analytics</h2>
           <p>
             OpsecForge uses Vercel Web Analytics for aggregate page-view measurement. According to Vercel&apos;s documentation, Web Analytics does not use third-party cookies; visitors are identified by a hash created from the incoming request, and the visitor session is discarded after 24 hours. These events do not include tool input or output.
+          </p>
+          <h2 id="browser-storage" className="text-slate-100">What the site stores in your browser</h2>
+          <p>
+            OpsecForge&apos;s own code does not set cookies. It stores one value in your browser&apos;s local storage, under the key <code>opsecforge-theme</code>: the word <code>light</code> or <code>dark</code>, written only when you use the theme switch. It stays on your device and is not sent to OpsecForge. Tool input and output are not written to local storage; they are gone when you close or reload the page.
+          </p>
+          <h2 id="bug-reports" className="text-slate-100">Bug reports and email</h2>
+          <p>
+            The &quot;Report a Bug&quot; form is the one feature that sends what you type to OpsecForge. When you submit it, the email address, subject and description you entered are sent to the site&apos;s server, which forwards them as an email to the operator&apos;s mailbox at admin@opsecforge.com, hosted by Zoho Mail. The form does not attach the page you were on or anything you typed into a tool, and OpsecForge does not copy the report into a database. Your address is used only to reply to you.
+          </p>
+          <p>
+            Email you send directly to that address is handled the same way. Messages stay in the mailbox until they are deleted; to have yours deleted, ask at the same address. Please describe problems with synthetic values and leave real secrets out, as the <Link href="/contact" className="text-emerald-400 hover:text-emerald-300 transition-colors">contact page</Link> explains.
+          </p>
+          <h2 id="hosting" className="text-slate-100">Hosting</h2>
+          <p>
+            The site is hosted on Vercel. As with any website, loading a page sends your IP address and browser request headers to the hosting provider, which processes them to deliver the page. OpsecForge&apos;s code does not keep its own visitor log, and fonts are served from this site rather than from a third-party font service.
+          </p>
+          <h2 id="agent-tools" className="text-slate-100">Agent tools</h2>
+          <p>
+            The <code>opsecforge-mcp</code> package described on the <Link href="/agents" className="text-emerald-400 hover:text-emerald-300 transition-colors">agents page</Link> runs on your own machine. It makes no network requests and has no telemetry, so OpsecForge receives nothing from it. Installing it downloads the package from npm, which is covered by npm&apos;s own privacy policy.
           </p>
           <h2 className="text-slate-100">Advertising and cookies</h2>
           {adsEnabled ? (
@@ -74,11 +93,11 @@ export default function PrivacyPage() {
           )}
           <h2 className="text-slate-100">Contact</h2>
           <p>
-            For questions about our privacy commitment, please contact us at <a href="mailto:admin@opsecforge.com" className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors">admin@opsecforge.com</a>.
+            For questions about our privacy commitment, please contact us at <a href="mailto:admin@opsecforge.com" className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors">admin@opsecforge.com</a>. The <Link href="/faq" className="text-emerald-400 hover:text-emerald-300 transition-colors">FAQ</Link> answers common questions about what individual tools do with their input, and the <Link href="/terms-of-service" className="text-emerald-400 hover:text-emerald-300 transition-colors">Terms of Service</Link> describe how the site is offered.
           </p>
         </div>
         <div className="mt-24 pt-8 border-t border-slate-900 text-slate-600 text-sm">
-          Last Updated: October 24, 2026.
+          Last Updated: December 2, 2026.
         </div>
       </div>
     </main>
