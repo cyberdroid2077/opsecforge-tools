@@ -87,6 +87,11 @@ export default function TicketModal({ isOpen, onClose, defaultTool = 'General' }
               ></textarea>
             </div>
 
+            <p className="text-xs text-gray-600 dark:text-gray-400">
+              This form emails your address, subject and description to the site operator. Nothing you typed into a tool is attached. Do not paste real secrets or tokens here; use made-up values. See the{' '}
+              <a href="/privacy#bug-reports" className="underline">privacy policy</a>.
+            </p>
+
             {status === 'error' && (
               <p className="text-sm text-red-600 dark:text-red-400">Failed to send ticket. Please try again.</p>
             )}
