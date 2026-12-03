@@ -45,4 +45,25 @@ describe('glossary data', () => {
     expect(jwt?.def).not.toMatch(/securely transmitting/i);
     expect(jwt?.def).toMatch(/not make the contents secret/);
   });
+
+  it('gives every published article with a matching term a way in from the glossary', () => {
+    const linked = new Set(glossary.flatMap((g) => g.internal.map((l) => l.href)));
+    for (const href of [
+      '/blog/environment-variable-security-secrets-management',
+      '/blog/environment-variable-leaks-security-risks',
+      '/blog/how-to-sanitize-env-files-before-sharing',
+      '/blog/secure-coding-practices-development-security',
+      '/blog/graphql-batching-attacks-dos-resource-exhaustion-2026',
+      '/blog/cve-2026-59208-n8n-token-exchange-cross-issuer-confusion-2026',
+      '/blog/cve-2026-35616-fortinet-api-auth-bypass-2026',
+    ]) {
+      expect(linked.has(href), `${href} is not linked from any entry`).toBe(true);
+    }
+  });
+
+  it('keeps anchors usable: ids are lowercase slugs', () => {
+    for (const entry of glossary) {
+      expect(entry.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    }
+  });
 });

@@ -15,7 +15,7 @@ export interface GlossaryEntry {
 }
 
 // Every internal link must point at a live page (checked by lib/glossary.test.ts);
-// every external link was fetched and returned HTTP 200 when this list was written.
+// every external link was fetched and returned HTTP 200 when it was added.
 export const glossary: GlossaryEntry[] = [
   {
     id: 'jwt',
@@ -39,6 +39,27 @@ export const glossary: GlossaryEntry[] = [
     source: { label: 'RFC 8725: JSON Web Token Best Current Practices', href: 'https://datatracker.ietf.org/doc/html/rfc8725' },
   },
   {
+    id: 'jwe',
+    term: 'JWE',
+    full: 'JSON Web Encryption',
+    def: 'The encrypted form of a JWT (RFC 7516). In compact form it has five Base64URL parts: a protected header, an encrypted key, an initialization vector, the ciphertext and an authentication tag. The header stays readable without any key. Encryption hides the claims but does not show who created the token: when the token is encrypted to an RSA or EC public key, anyone holding that public key can produce a JWE that decrypts, so the decrypted payload still needs a signature check.',
+    internal: [
+      { label: 'JWT Decoder (also decrypts JWE)', href: '/tools/jwt-decoder' },
+      { label: 'CVE-2026-29000: pac4j-jwt bypass', href: '/blog/cve-2026-29000-pac4j-jwt-authentication-bypass-2026' },
+    ],
+    source: { label: 'RFC 7516: JSON Web Encryption', href: 'https://datatracker.ietf.org/doc/html/rfc7516' },
+  },
+  {
+    id: 'token-exchange',
+    term: 'Token exchange',
+    full: 'OAuth 2.0 Token Exchange',
+    def: 'An OAuth 2.0 grant (RFC 8693) in which a client presents one security token, the subject_token, to an authorization server and receives a different token in return, for example to swap an external identity provider\'s JWT for a local session. The receiving side must tie the local account to the issuer and the subject together: a sub claim is only required to be unique within its issuer.',
+    internal: [
+      { label: 'CVE-2026-59208: n8n cross-issuer confusion', href: '/blog/cve-2026-59208-n8n-token-exchange-cross-issuer-confusion-2026' },
+    ],
+    source: { label: 'RFC 8693: OAuth 2.0 Token Exchange', href: 'https://datatracker.ietf.org/doc/html/rfc8693' },
+  },
+  {
     id: 'hmac',
     term: 'HMAC',
     full: 'Hash-based Message Authentication Code',
@@ -59,6 +80,26 @@ export const glossary: GlossaryEntry[] = [
     source: { label: 'GitHub Docs: Validating webhook deliveries', href: 'https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries' },
   },
   {
+    id: 'timing-attack',
+    term: 'Timing attack',
+    def: 'A side channel in which the time a check takes reveals something about a secret. An ordinary string or byte comparison can stop at the first difference, so its duration can leak how much of a guessed signature was correct. Compare MACs and signatures with a constant-time function such as crypto.timingSafeEqual in Node.js. That function throws when the two inputs differ in length, so check the lengths first.',
+    internal: [
+      { label: 'Constant-time comparison in webhook handlers', href: '/blog/webhook-signature-validation-hmac-sha256-best-practices-2026' },
+      { label: 'CVE-2026-33143: webhook signature bypass', href: '/blog/cve-2026-33143-webhook-signature-verification-bypass-2026' },
+    ],
+    source: { label: 'Node.js docs: crypto.timingSafeEqual', href: 'https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b' },
+  },
+  {
+    id: 'replay-attack',
+    term: 'Replay attack',
+    def: 'Resending a request that was valid when it was first sent. A signature check alone does not stop it, because the captured request carries a correct signature. Providers that sign a timestamp together with the body, such as Stripe and Slack, let the receiver reject old deliveries; Stripe\'s libraries default to a five-minute tolerance. Recording the event IDs already processed covers repeats inside that window.',
+    internal: [
+      { label: 'Replay windows and event-ID deduplication', href: '/blog/webhook-signature-validation-hmac-sha256-best-practices-2026' },
+      { label: 'Webhook Signature Verifier', href: '/tools/webhook-debugger' },
+    ],
+    source: { label: 'Stripe Docs: Webhooks, replay attacks', href: 'https://docs.stripe.com/webhooks#replay-attacks' },
+  },
+  {
     id: 'base64url',
     term: 'Base64URL',
     def: 'A variant of Base64 that uses - and _ instead of + and /, and usually omits the = padding, so the output can sit in URLs and filenames. JWT segments use it. It is an encoding, not encryption: anyone can reverse it.',
@@ -67,6 +108,15 @@ export const glossary: GlossaryEntry[] = [
       { label: 'Base64 vs Base64URL', href: '/blog/base64-vs-base64url' },
     ],
     source: { label: 'RFC 4648, section 5: Base 64 Encoding with URL and Filename Safe Alphabet', href: 'https://datatracker.ietf.org/doc/html/rfc4648#section-5' },
+  },
+  {
+    id: 'data-url',
+    term: 'Data URL',
+    def: 'A URL that carries the content itself instead of an address, in the form data:[<mediatype>][;base64],<data> (RFC 2397). With ;base64 the data is standard Base64, not Base64URL. It suits small inline images and fonts; Base64 output is about one third larger than the bytes it encodes.',
+    internal: [
+      { label: 'Base64 Converter (files and data: URLs)', href: '/tools/base64-converter' },
+    ],
+    source: { label: 'RFC 2397: The "data" URL scheme', href: 'https://datatracker.ietf.org/doc/html/rfc2397' },
   },
   {
     id: 'sha-256',
@@ -177,6 +227,15 @@ export const glossary: GlossaryEntry[] = [
     source: { label: 'RFC 9112, section 11.2: Request Smuggling', href: 'https://www.rfc-editor.org/rfc/rfc9112.html#section-11.2' },
   },
   {
+    id: 'graphql-batching',
+    term: 'GraphQL batching',
+    def: 'Putting more than one unit of work into a single GraphQL HTTP request, either with aliases that request the same field many times or through a server extension that accepts an array of operations. A rate limit that counts HTTP requests sees one request in both cases, so limits have to count operations, fields or query cost.',
+    internal: [
+      { label: 'GraphQL batching and resource limits', href: '/blog/graphql-batching-attacks-dos-resource-exhaustion-2026' },
+    ],
+    source: { label: 'OWASP GraphQL Cheat Sheet', href: 'https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html' },
+  },
+  {
     id: 'rate-limiting',
     term: 'Rate limiting',
     def: 'Capping how many requests a client may make in a time window. It limits brute force, scraping and resource exhaustion, but it only works if the limit key cannot be rotated cheaply: limiting by IP alone, or by a spoofable header, is easy to bypass.',
@@ -214,6 +273,46 @@ export const glossary: GlossaryEntry[] = [
     source: { label: 'OWASP Secrets Management Cheat Sheet', href: 'https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html' },
   },
   {
+    id: 'environment-variable',
+    term: 'Environment variable',
+    def: 'A NAME=value string in the environment a process is given when it starts. Child processes receive a copy by default. The values are not encrypted: on Linux, /proc/<pid>/environ shows a process\'s initial environment to callers that pass a ptrace access check, which normally includes other processes running as the same user. An environment variable can deliver a secret to a process; it does not store, rotate or audit it.',
+    internal: [
+      { label: 'Are environment variables secure?', href: '/blog/environment-variable-security-secrets-management' },
+      { label: 'Environment variable leaks', href: '/blog/environment-variable-leaks-security-risks' },
+    ],
+    source: { label: 'Linux man-pages: environ(7)', href: 'https://man7.org/linux/man-pages/man7/environ.7.html' },
+  },
+  {
+    id: 'env-file',
+    term: '.env file',
+    def: 'A plain-text file of NAME=value lines that tools such as dotenv and Docker Compose load into environment variables. There is no single standard: quoting, comments and multi-line values are handled differently from one parser to the next. Keep real .env files out of version control, container build contexts and chat messages, and share a copy with the values removed instead.',
+    internal: [
+      { label: 'Env Sanitizer', href: '/tools/env-sanitizer' },
+      { label: 'How to sanitize .env files before sharing', href: '/blog/how-to-sanitize-env-files-before-sharing' },
+    ],
+    source: { label: 'Docker Docs: Syntax for environment files', href: 'https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/#env-file-syntax' },
+  },
+  {
+    id: 'non-human-identity',
+    term: 'Non-human identity',
+    full: 'NHI',
+    def: 'An identity used by software instead of a person: API keys, service accounts, OAuth apps, CI tokens and the credentials handed to AI agents. Such credentials cannot answer an MFA prompt and often outlive the task they were created for, so the working controls are an inventory with an owner per credential, least privilege, short lifetimes and rotation.',
+    internal: [
+      { label: 'AI agent credential security', href: '/blog/ai-agent-credential-security-nhi-governance-2026' },
+      { label: 'OAuth token leakage in CI/CD', href: '/blog/oauth-token-leakage-ci-cd-2026' },
+    ],
+    source: { label: 'OWASP Non-Human Identities Top 10', href: 'https://owasp.org/www-project-non-human-identities-top-10/' },
+  },
+  {
+    id: 'secure-coding',
+    term: 'Secure coding',
+    def: 'Writing software so that it keeps enforcing its security rules when input is hostile, a caller is untrusted or a dependency fails. Secure coding practices are the habits that get there, such as checking authorization on every object, keeping data out of query text and validating input on the server. Documents such as the OWASP Secure Coding Practices checklist and ASVS turn those habits into lists a team can review against.',
+    internal: [
+      { label: 'Secure coding practices, checklist and standards', href: '/blog/secure-coding-practices-development-security' },
+    ],
+    source: { label: 'OWASP Secure Coding Practices Quick Reference Guide', href: 'https://owasp.org/www-project-secure-coding-practices-quick-reference-guide/' },
+  },
+  {
     id: 'cve',
     term: 'CVE',
     full: 'Common Vulnerabilities and Exposures',
@@ -222,5 +321,35 @@ export const glossary: GlossaryEntry[] = [
       { label: 'CVE-2026-33143: webhook signature bypass', href: '/blog/cve-2026-33143-webhook-signature-verification-bypass-2026' },
     ],
     source: { label: 'CVE Program glossary', href: 'https://www.cve.org/ResourcesSupport/Glossary' },
+  },
+  {
+    id: 'cvss',
+    term: 'CVSS',
+    full: 'Common Vulnerability Scoring System',
+    def: 'A FIRST standard that turns the characteristics of a vulnerability into a vector string and a severity score from 0 to 10. The base score describes the flaw itself. In version 3.1, optional temporal metrics such as exploit code maturity can lower it, which is one reason two sources publish different scores for the same CVE. CVSS rates severity, not how likely exploitation is.',
+    internal: [
+      { label: 'CVE-2026-35616: why the score is 9.8 or 9.1', href: '/blog/cve-2026-35616-fortinet-api-auth-bypass-2026' },
+    ],
+    source: { label: 'FIRST: CVSS v3.1 Specification Document', href: 'https://www.first.org/cvss/v3.1/specification-document' },
+  },
+  {
+    id: 'kev',
+    term: 'KEV',
+    full: 'Known Exploited Vulnerabilities catalog',
+    def: 'CISA\'s list of CVEs for which there is reliable evidence of exploitation in the wild. Each entry carries the date it was added and a due date that binds US federal civilian agencies. For everyone else, a KEV listing means exploitation is confirmed, so the question is patch status, not probability.',
+    internal: [
+      { label: 'CVE-2026-35616: what the KEV entry says', href: '/blog/cve-2026-35616-fortinet-api-auth-bypass-2026' },
+    ],
+    source: { label: 'CISA: Known Exploited Vulnerabilities Catalog', href: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog' },
+  },
+  {
+    id: 'epss',
+    term: 'EPSS',
+    full: 'Exploit Prediction Scoring System',
+    def: 'A FIRST model that estimates the probability, from 0 to 1, that a published CVE will be exploited in the wild in the next 30 days. Scores are recalculated daily, and the percentile shows how a CVE ranks against all scored CVEs. It answers a different question from CVSS, which rates severity.',
+    internal: [
+      { label: 'CVE-2026-35616: reading the EPSS score', href: '/blog/cve-2026-35616-fortinet-api-auth-bypass-2026' },
+    ],
+    source: { label: 'FIRST: Exploit Prediction Scoring System', href: 'https://www.first.org/epss/' },
   },
 ];
