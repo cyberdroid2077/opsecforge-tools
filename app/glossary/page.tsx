@@ -11,9 +11,36 @@ export const metadata: Metadata = {
   alternates: { canonical: '/glossary' },
 };
 
+const pageUrl = 'https://www.opsecforge.com/glossary';
+
+const termSetSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'DefinedTermSet',
+  '@id': pageUrl,
+  name: 'OpsecForge Developer Security Glossary',
+  url: pageUrl,
+  hasDefinedTerm: glossary.map((item) => ({
+    '@type': 'DefinedTerm',
+    '@id': `${pageUrl}#${item.id}`,
+    name: item.term,
+    ...(item.full ? { alternateName: item.full } : {}),
+    description: item.def,
+    url: `${pageUrl}#${item.id}`,
+    inDefinedTermSet: pageUrl,
+  })),
+};
+
+const termIndex = [...glossary].sort((a, b) =>
+  a.term.replace(/^\W+/, '').localeCompare(b.term.replace(/^\W+/, ''), 'en', { sensitivity: 'base' }),
+);
+
 export default function GlossaryPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-start p-6 lg:p-24 bg-slate-950 text-slate-300">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(termSetSchema).replace(/</g, '\\u003c') }}
+      />
       <div className="w-full max-w-5xl">
         <Link href="/" className="inline-flex items-center gap-2 text-slate-500 hover:text-emerald-400 mb-12 transition-colors">
           <ArrowLeft size={16} /> Back to Hub
@@ -30,6 +57,21 @@ export default function GlossaryPage() {
             {glossary.length} terms that come up in OpsecForge articles and tools. Each entry links to the page on this site that covers it in depth and to one primary source (an RFC, OWASP, NIST or vendor documentation).
           </p>
         </header>
+
+        <nav aria-label="Glossary terms, A to Z" className="mb-12">
+          <ul className="flex flex-wrap gap-2 text-sm font-sans">
+            {termIndex.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className="inline-block rounded-full border border-slate-800 bg-slate-900/40 px-3 py-1 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-400 transition-colors"
+                >
+                  {item.term}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {glossary.map((item) => (
