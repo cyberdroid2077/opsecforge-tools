@@ -1,6 +1,8 @@
 import { MetadataRoute } from 'next';
 import fs from 'node:fs';
 import path from 'node:path';
+import { getRecentlyUpdatedPosts } from '@/lib/blog';
+import { getPageRevision } from '@/lib/page-revisions';
 
 const baseUrl = 'https://www.opsecforge.com';
 const nonIndexableToolRoutes = new Set([
@@ -87,10 +89,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/blog',
   ];
 
+  const latestArticle = getRecentlyUpdatedPosts(1)[0];
+  const latestArticleRevision = (latestArticle?.updated ?? latestArticle?.date)?.slice(0, 10);
+  const withRevision = ({ route }: SitemapRoute): SitemapRoute => ({
+    route,
+    lastModified: getPageRevision(route, latestArticleRevision),
+  });
+
   const routes: SitemapRoute[] = [
-    ...staticRoutes.map((route) => ({ route })),
+    ...staticRoutes.map((route) => withRevision({ route })),
     ...listBlogRoutes(),
-    ...listToolRoutes(),
+    ...listToolRoutes().map(withRevision),
   ].sort((left, right) => {
     if (left.route === '') {
       return -1;

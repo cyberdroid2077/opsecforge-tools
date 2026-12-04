@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { pageRevisions } from '@/lib/page-revisions';
 
 export const metadata: Metadata = {
   title: 'Corrections and revision history',
@@ -19,6 +20,80 @@ type Entry = {
 };
 
 const entries: Entry[] = [
+  {
+    date: '2026-11-15 and 2026-11-26',
+    title: 'Articles that still described the JWT Decoder as it used to be',
+    body: (
+      <>
+        <p>
+          The <Link className={linkClass} href="/tools/jwt-decoder">JWT Decoder</Link> gained an optional local signature check on 2026-11-01 and local decryption of encrypted tokens (JWE) on 2026-11-22. Two articles went on saying it could not do these things:
+        </p>
+        <ul>
+          <li>The <Link className={linkClass} href="/blog/secure-coding-practices-development-security">secure coding hub</Link> said the decoder &quot;parses but does not verify signatures&quot; until 2026-11-15.</li>
+          <li>The <Link className={linkClass} href="/blog/cve-2026-29000-pac4j-jwt-authentication-bypass-2026">CVE-2026-29000 article</Link> listed JWE decryption as outside the decoder&apos;s capabilities until 2026-11-26.</li>
+        </ul>
+        <p>
+          The underlying point in both has not changed: a signature that matches a key you paste into a browser tool is a debugging aid and does not show that a server validates tokens correctly.
+        </p>
+      </>
+    ),
+  },
+  {
+    date: '2026-11-25',
+    title: 'CVE-2026-35616 guide: wrong statement about the CVE record',
+    body: (
+      <p>
+        The 2026-10-28 revision of the{' '}
+        <Link className={linkClass} href="/blog/cve-2026-35616-fortinet-api-auth-bypass-2026">CVE-2026-35616 guide</Link> said the CVE record lists no fixed versions at all. That was wrong. The record&apos;s affected-version list covers only 7.4.5 through 7.4.6, but its <code>solutions</code> field names the versions to upgrade to. The guide now quotes that field, and the mistake is noted in the article itself. It was found when the guide was re-checked against the CVE record and Fortinet&apos;s release notes.
+      </p>
+    ),
+  },
+  {
+    date: '2026-11-12 and 2026-11-19',
+    title: 'SQL Formatter: output that changed the meaning of a query',
+    body: (
+      <>
+        <p>
+          Four bugs in the <Link className={linkClass} href="/tools/sql-formatter">SQL Formatter</Link> produced output that was not equivalent to the input. All four were fixed on 2026-11-19, each with a test:
+        </p>
+        <ul>
+          <li>The MySQL NULL-safe equality operator <code>&lt;=&gt;</code> was split in two.</li>
+          <li>A comma or semicolon that followed a line comment was pulled into the comment.</li>
+          <li>In PostgreSQL mode, a plain string that ended in a backslash swallowed the text after it.</li>
+          <li>Minify wrote a space between a function name and its parenthesis, as in <code>count (*)</code>, which MySQL does not accept for built-in functions in its default mode.</li>
+        </ul>
+        <p>
+          On 2026-11-12 the PostgreSQL layout was fixed: <code>ON CONFLICT</code> clauses ran on in one line, <code>::</code> casts were written with spaces around them, and function calls after an <code>INSERT</code> column list came out as <code>now ()</code>. If you formatted a query with this tool before 2026-11-19 and it contained any of the four cases above, compare the result with your original.
+        </p>
+      </>
+    ),
+  },
+  {
+    date: '2026-10-30',
+    title: 'Base64 vs Base64URL: wrong reason given for URL breakage',
+    body: (
+      <p>
+        The <Link className={linkClass} href="/blog/base64-vs-base64url">Base64 vs Base64URL article</Link> said that <code>+</code> and <code>/</code> in standard Base64 are &quot;interpreted differently by URL parsers, breaking the data&quot;, and used a value containing <code>/</code> as its broken example. A <code>/</code> is not what breaks a query parameter. The failure that can be reproduced is narrower: form parsers read <code>+</code> as a space. The article now shows that case with real output, and the decoder behavior that hides the damage, run in Node.js and Python.
+      </p>
+    ),
+  },
+  {
+    date: '2026-10-24',
+    title: 'Unix timestamp page, glossary labels, a code sample that did not run',
+    body: (
+      <>
+        <p>
+          The <Link className={linkClass} href="/tools/unix-timestamp">Unix Timestamp Converter</Link> page was built with the time of the build written into its HTML, so until the script loaded (and for anything that reads the page without running scripts) the &quot;current&quot; epoch was stale. The server-rendered page now carries no timestamp; the value is filled in by the browser.
+        </p>
+        <p>
+          The <Link className={linkClass} href="/glossary">glossary</Link> gave each term a &quot;Risk&quot; label and an analogy that had no source. Both were removed, and the list was cut from 50 entries to the 21 that had a primary source and a matching article or tool on this site. It has grown again since, on the same terms.
+        </p>
+        <p>
+          The webhook signature sample in the secure coding hub compared two variables that the sample never defined. It now reads the received signature from the request header, so it runs as written.
+        </p>
+      </>
+    ),
+  },
   {
     date: '2026-10-23',
     title: 'Tool fixes: Password Generator bias, SQL Formatter joins, article tables',
@@ -119,7 +194,7 @@ export default function CorrectionsPage() {
           <ArrowLeft size={16} /> Back to Hub
         </Link>
         <h1 className="text-4xl font-bold text-slate-100 mb-4">Corrections and revision history</h1>
-        <p className="text-sm text-slate-500 mb-8">Last updated: 2026-10-23</p>
+        <p className="text-sm text-slate-500 mb-8">Last updated: {pageRevisions['/corrections']}</p>
         <div className="prose prose-invert prose-slate lg:prose-lg max-w-none">
           <p className="text-xl text-slate-400">
             This is a dated record of material errors found in OpsecForge content and tools and what was done about them. Entries are taken from the site&apos;s public{' '}
