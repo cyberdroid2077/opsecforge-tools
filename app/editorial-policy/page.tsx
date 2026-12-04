@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { pageRevisions } from '@/lib/page-revisions';
 
 export const metadata: Metadata = {
   title: 'Editorial policy',
@@ -20,7 +21,7 @@ export default function EditorialPolicyPage() {
           <ArrowLeft size={16} /> Back to Hub
         </Link>
         <h1 className="text-4xl font-bold text-slate-100 mb-4">Editorial policy</h1>
-        <p className="text-sm text-slate-500 mb-8">Last updated: 2026-10-23</p>
+        <p className="text-sm text-slate-500 mb-8">Last updated: {pageRevisions['/editorial-policy']}</p>
         <div className="prose prose-invert prose-slate lg:prose-lg max-w-none">
           <p className="text-xl text-slate-400">
             This page explains who is behind OpsecForge, how its articles and tools are produced and checked, and what you can verify for yourself.
