@@ -622,3 +622,157 @@ describe('published .env sharing examples (synthetic values)', () => {
     expect(sanitizeForSharing(input)).toEqual({ output: input, findings: [] });
   });
 });
+
+describe('shapes added on 2026-12-05 (synthetic values)', () => {
+  const run = (input: string) => sanitizeForSharing(input);
+  const unchanged = (input: string) => expect(run(input)).toEqual({ output: input, findings: [] });
+
+  it('recognizes password names without a separator, _pass suffixes and passphrases', () => {
+    expect(run('PGPASSWORD=demo-pass').output).toBe(`PGPASSWORD=${REDACTION_MARKER}`);
+    expect(run('dbpassword: demo-pass').output).toBe(`dbpassword: ${REDACTION_MARKER}`);
+    expect(run('DB_PASS=demo-pass').output).toBe(`DB_PASS=${REDACTION_MARKER}`);
+    expect(run('smtp.pass=demo-pass').output).toBe(`smtp.pass=${REDACTION_MARKER}`);
+    expect(run('SSH_KEY_PASSPHRASE=demo words').output).toBe(`SSH_KEY_PASSPHRASE=${REDACTION_MARKER}`);
+  });
+
+  it('does not treat pass, bypass or compass as password names', () => {
+    unchanged('PASS=12 FAIL=0');
+    unchanged('pass=demo');
+    unchanged('bypass=true');
+    unchanged('COMPASS=north');
+  });
+
+  it('reads Dockerfile, cmd.exe and PowerShell assignment prefixes', () => {
+    expect(run('ENV API_TOKEN=demo').output).toBe(`ENV API_TOKEN=${REDACTION_MARKER}`);
+    expect(run('ARG NPM_TOKEN=demo').output).toBe(`ARG NPM_TOKEN=${REDACTION_MARKER}`);
+    expect(run('set TOKEN=demo').output).toBe(`set TOKEN=${REDACTION_MARKER}`);
+    expect(run('$env:API_TOKEN = "demo"').output).toBe(`$env:API_TOKEN = "${REDACTION_MARKER}"`);
+    unchanged('ENV NODE_ENV=production');
+    unchanged('ARG NPM_TOKEN');
+  });
+
+  it('masks Authorization values with other schemes and with no scheme', () => {
+    expect(run('Authorization: Token demo-token-value')).toEqual({
+      output: `Authorization: Token ${REDACTION_MARKER}`,
+      findings: [{ kind: 'Authorization credential', count: 1 }],
+    });
+    expect(
+      run(
+        'Authorization: AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261205/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=0123abcd',
+      ).output,
+    ).toBe(`Authorization: AWS4-HMAC-SHA256 ${REDACTION_MARKER}`);
+    expect(run('Authorization: demoRawValue0123456789abcdef').output).toBe(`Authorization: ${REDACTION_MARKER}`);
+    expect(run('Authorization: demoRawValue0123456789abcdef\r\nAccept: */*').output).toBe(
+      `Authorization: ${REDACTION_MARKER}\r\nAccept: */*`,
+    );
+  });
+
+  it('leaves prose and code after an Authorization label alone', () => {
+    unchanged('Authorization: required for every call');
+    unchanged('Authorization: token }');
+    unchanged('Authorization: demoRawValue0123456789abcdef and prose');
+    unchanged('Authorization: `Bearer ${token}`,');
+    unchanged('Authorization: "Bearer " + token');
+  });
+
+  it('masks credential headers written as JSON keys or JavaScript properties', () => {
+    expect(run('{"Authorization": "Bearer demo-json-bearer", "Accept": "application/json"}').output).toBe(
+      `{"Authorization": "Bearer ${REDACTION_MARKER}", "Accept": "application/json"}`,
+    );
+    expect(run("headers: { Authorization: 'Bearer demo-js-bearer', 'X-Api-Key': 'demo-js-key' }").output).toBe(
+      `headers: { Authorization: 'Bearer ${REDACTION_MARKER}', 'X-Api-Key': '${REDACTION_MARKER}' }`,
+    );
+    expect(run('"cookie": "sid=demo-session; theme=dark",')).toEqual({
+      output: `"cookie": "${REDACTION_MARKER}",`,
+      findings: [{ kind: 'Cookie header', count: 1 }],
+    });
+    unchanged('"cookies": ["a", "b"]');
+  });
+
+  it('masks a URL password when the user name is empty', () => {
+    expect(run('redis://:demo-redis-pass@cache.example.test:6379')).toEqual({
+      output: `redis://:${REDACTION_MARKER}@cache.example.test:6379`,
+      findings: [{ kind: 'URL credential', count: 1 }],
+    });
+    unchanged('http://localhost:3000/path');
+    unchanged('https://example.test:8443/a@b');
+  });
+
+  it('masks the password inside a key=value;key=value connection string', () => {
+    expect(run('Server=db.example.test;User Id=app;Password=demo-pass;Encrypt=true')).toEqual({
+      output: `Server=db.example.test;User Id=app;Password=${REDACTION_MARKER};Encrypt=true`,
+      findings: [{ kind: 'Connection string password', count: 1 }],
+    });
+    expect(run('Driver={ODBC};Uid=app;Pwd=demo-pass;').output).toBe(`Driver={ODBC};Uid=app;Pwd=${REDACTION_MARKER};`);
+  });
+
+  it('masks the value of long command-line options that take a credential', () => {
+    expect(run('psql --password demo-pass --host db.example.test')).toEqual({
+      output: `psql --password ${REDACTION_MARKER} --host db.example.test`,
+      findings: [{ kind: 'Command-line credential', count: 1 }],
+    });
+    expect(run('tool --token=demo-token --verbose').output).toBe(`tool --token=${REDACTION_MARKER} --verbose`);
+    expect(run('tool --api-key "demo key with spaces" --dry-run').output).toBe(
+      `tool --api-key ${REDACTION_MARKER} --dry-run`,
+    );
+  });
+
+  it('does not mask options that only start with a credential word, or a following option', () => {
+    unchanged('docker login --password-stdin');
+    unchanged('tool --token-file /run/secrets/token');
+    unchanged('tool --password --other');
+  });
+
+  it('masks value: under name: when the name is sensitive (Kubernetes env entries)', () => {
+    const input = ['  - name: API_TOKEN', '    value: demo-token-value', '  - name: LOG_LEVEL', '    value: debug'].join('\n');
+    expect(run(input)).toEqual({
+      output: ['  - name: API_TOKEN', `    value: ${REDACTION_MARKER}`, '  - name: LOG_LEVEL', '    value: debug'].join('\n'),
+      findings: [{ kind: 'Sensitive named field', count: 1 }],
+    });
+  });
+
+  it('replaces a block scalar under such a value: line as one unit', () => {
+    const input = ['  - name: API_TOKEN', '    value: |', '      line-one', '      line-two', '  - name: X', '    value: y'].join('\n');
+    expect(run(input).output).toBe(
+      ['  - name: API_TOKEN', '    value: |', `      ${REDACTION_MARKER}`, '  - name: X', '    value: y'].join('\n'),
+    );
+  });
+
+  it('masks name/value pairs in JSON, on one line or pretty-printed', () => {
+    expect(run('[{"name": "DB_PASSWORD", "value": "demo-pass"}, {"name": "LOG_LEVEL", "value": "debug"}]').output).toBe(
+      `[{"name": "DB_PASSWORD", "value": "${REDACTION_MARKER}"}, {"name": "LOG_LEVEL", "value": "debug"}]`,
+    );
+    expect(run('  {\n    "name": "DB_PASSWORD",\n    "value": "demo-pass"\n  },').output).toBe(
+      `  {\n    "name": "DB_PASSWORD",\n    "value": "${REDACTION_MARKER}"\n  },`,
+    );
+  });
+
+  it('leaves a value: line alone when the name above it is not sensitive or is not directly above', () => {
+    unchanged('  - name: LOG_LEVEL\n    value: debug');
+    unchanged('  - name: API_TOKEN\n    image: demo\n    value: demo-token-value');
+    unchanged('  - name: DB_PASSWORD\n    valueFrom:\n      secretKeyRef:\n        name: db');
+  });
+
+  it('is a no-op on its own output for every new shape', () => {
+    const inputs = [
+      'PGPASSWORD=demo-pass',
+      '$env:API_TOKEN = "demo"',
+      'Authorization: Token demo-token-value',
+      'Authorization: demoRawValue0123456789abcdef',
+      '{"Authorization": "Bearer demo-json-bearer"}',
+      '"cookie": "sid=demo-session; theme=dark",',
+      'redis://:demo-redis-pass@cache.example.test:6379',
+      'Server=db.example.test;User Id=app;Password=demo-pass;Encrypt=true',
+      'psql --password demo-pass --host db.example.test',
+      'tool --api-key "demo key with spaces" --dry-run',
+      '  - name: API_TOKEN\n    value: demo-token-value',
+      '  - name: API_TOKEN\n    value: |\n      line-one\n      line-two',
+      '[{"name": "DB_PASSWORD", "value": "demo-pass"}]',
+    ];
+    for (const input of inputs) {
+      const first = run(input);
+      expect(first.output, input).not.toBe(input);
+      expect(run(first.output), input).toEqual({ output: first.output, findings: [] });
+    }
+  });
+});
