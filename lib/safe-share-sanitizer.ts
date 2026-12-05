@@ -51,9 +51,13 @@ const isSensitiveName = (name: string) => {
   }
 
   return (
-    /(?:^|[_.-])(?:password|passwd|pwd|secret|token|api[_.-]?key|access[_.-]?key|private[_.-]?key|client[_.-]?secret)(?:$|[_.-])/.test(
+    /(?:^|[_.-])(?:password|passwd|pwd|passphrase|secret|token|api[_.-]?key|access[_.-]?key|private[_.-]?key|client[_.-]?secret)(?:$|[_.-])/.test(
       normalized,
-    ) || /(?:^|[_.-])key$/.test(normalized)
+    ) ||
+    /(?:^|[_.-])key$/.test(normalized) ||
+    // Names that run the word into a prefix (PGPASSWORD, dbpassword) or abbreviate it (DB_PASS).
+    /(?:password|passwd)$/.test(normalized) ||
+    /[_.-]pass$/.test(normalized)
   );
 };
 
@@ -88,7 +92,20 @@ const BLOCK_SCALAR_HEADER = /^[|>](?:[+-]?\d?|\d[+-])(?:\s+#.*)?$/;
 
 const leadingWhitespace = (line: string) => line.match(/^\s*/)?.[0].length ?? 0;
 
-const NAMED_LINE = /^(\s*(?:-\s+)*(?:export\s+)?)(["']?)([A-Za-z_][A-Za-z0-9_.-]*)\2(\s*[:=]\s*)(.*)$/;
+/** Optional prefix: shell `export`, Dockerfile `ENV` / `ARG`, cmd.exe `set`, PowerShell `$env:`. */
+const NAMED_LINE =
+  /^(\s*(?:-\s+)*(?:(?:export|ENV|ARG|set|SET)\s+|\$env:)?)(["']?)([A-Za-z_][A-Za-z0-9_.-]*)\2(\s*[:=]\s*)(.*)$/;
+
+/**
+ * `name: DB_PASSWORD` on one line and `value: ...` on the next: the shape of a Kubernetes
+ * container `env` entry and of a pretty-printed ECS task definition. The name is the value of
+ * one field and the secret is the value of another, so NAMED_LINE alone sees neither.
+ */
+const PAIR_NAME_LINE = /^\s*(?:-\s+)?(["']?)name\1\s*:\s*(["']?)([A-Za-z_][A-Za-z0-9_.-]*)\2\s*,?\s*$/;
+
+/** The same pair written on one line: `{"name": "DB_PASSWORD", "value": "..."}`. */
+const INLINE_NAME_VALUE_PAIR =
+  /((["'])name\2\s*:\s*(["'])([A-Za-z_][A-Za-z0-9_.-]*)\3\s*,\s*(["'])value\5\s*:\s*)(["'])((?:\\.|[^\\])*?)\6/g;
 
 const PRIVATE_KEY_BLOCK =
   /-----BEGIN ((?:[A-Z0-9]+ )*)PRIVATE KEY( BLOCK)?-----[\s\S]*?-----END \1PRIVATE KEY\2-----/g;
@@ -142,6 +159,15 @@ export function sanitizeForSharing(input: string): SanitizerResult {
     },
   );
 
+  output = output.replace(
+    INLINE_NAME_VALUE_PAIR,
+    (match, head: string, _q1, _q2, name: string, _q3, valueQuote: string, value: string) => {
+      if (!isSensitiveName(name) || value === REDACTION_MARKER) return match;
+      record('Sensitive named field');
+      return `${head}${valueQuote}${REDACTION_MARKER}${valueQuote}`;
+    },
+  );
+
   output = redactNamedLines(output, () => record('Sensitive named field'));
 
   const trackedReplace = (
@@ -159,18 +185,35 @@ export function sanitizeForSharing(input: string): SanitizerResult {
     });
   };
 
+  // Header names may be written bare (`Authorization: Bearer x`), as a JSON key
+  // (`"Authorization": "Bearer x"`) or as a JavaScript property with a quoted value.
   trackedReplace(
-    /((?:Authorization|Proxy-Authorization)\s*:\s*(?:Bearer|Basic)\s+)[^'"\s\\]+/gi,
+    /((?:Authorization|Proxy-Authorization)["']?\s*:\s*["']?(?:Bearer|Basic)\s+)[^'"\s\\]+/gi,
+    'Authorization credential',
+    (_match, prefix) => `${prefix}${REDACTION_MARKER}`,
+  );
+  // Any other scheme word followed by a credential (`Token ...`, `Negotiate ...`,
+  // `AWS4-HMAC-SHA256 Credential=..., Signature=...`): the rest of the header value goes. The
+  // first word after the scheme must be at least 8 characters, which keeps prose such as
+  // "Authorization: required for every call" intact.
+  trackedReplace(
+    /((?:Authorization|Proxy-Authorization)["']?\s*:\s*["']?(?!(?:Bearer|Basic)\s)[A-Za-z][A-Za-z0-9-]*[ \t]+)[^'"\s\\]{8,}[^'"\r\n\\]*/gi,
+    'Authorization credential',
+    (_match, prefix) => `${prefix}${REDACTION_MARKER}`,
+  );
+  // A header that carries the credential with no scheme word at all.
+  trackedReplace(
+    /((?:Authorization|Proxy-Authorization)["']?\s*:\s*["']?)[A-Za-z0-9._~+/=-]{20,}(?=["'\\]|[ \t]*\r?$)/gim,
     'Authorization credential',
     (_match, prefix) => `${prefix}${REDACTION_MARKER}`,
   );
   trackedReplace(
-    /((?:X-Api-Key|Api-Key)\s*:\s*)[^'"\s\\]+/gi,
+    /((?:X-Api-Key|Api-Key)["']?\s*:\s*["']?)[^'"\s\\]+/gi,
     'API key header',
     (_match, prefix) => `${prefix}${REDACTION_MARKER}`,
   );
   trackedReplace(
-    /((?:Cookie|Set-Cookie)\s*:\s*)[^'"\r\n\\]+/gi,
+    /((?:Cookie|Set-Cookie)["']?\s*:\s*["']?)[^'"\r\n\\]+/gi,
     'Cookie header',
     (_match, prefix) => `${prefix}${REDACTION_MARKER}`,
   );
@@ -179,15 +222,29 @@ export function sanitizeForSharing(input: string): SanitizerResult {
     'cURL user credential',
     (_match, prefix) => `${prefix}${REDACTION_MARKER}`,
   );
+  // Long options that take a credential: `--password x`, `--token=x`, `--api-key "x y"`.
+  // `--password-stdin` and `--token-file` do not match because the name must end there.
+  trackedReplace(
+    /(--(?:password|passwd|token|secret|api-?key|access-token|auth-token|client-secret)(?:=|[ \t]+))(?:"[^"\r\n]*"|'[^'\r\n]*'|(?!-)[^\s"']+)/g,
+    'Command-line credential',
+    (_match, prefix) => `${prefix}${REDACTION_MARKER}`,
+  );
   trackedReplace(
     /([?&](?:access_token|refresh_token|api[_-]?key|client_secret|password|passwd|pwd|token|secret)=)[^&#\s'"]+/gi,
     'Sensitive query parameter',
     (_match, prefix) => `${prefix}${REDACTION_MARKER}`,
   );
+  // The user name may be empty: `redis://:password@host`.
   trackedReplace(
-    /(\b[a-z][a-z0-9+.-]*:\/\/[^:\s/@]+:)[^@\s/]+(@)/gi,
+    /(\b[a-z][a-z0-9+.-]*:\/\/[^:\s/@]*:)[^@\s/]+(@)/gi,
     'URL credential',
     (_match, prefix, suffix) => `${prefix}${REDACTION_MARKER}${suffix}`,
+  );
+  // `Server=...;User Id=app;Password=...;` (ADO.NET, ODBC and similar key=value;key=value strings).
+  trackedReplace(
+    /(;\s*(?:Password|Pwd)\s*=\s*)[^;\s'"]+/gi,
+    'Connection string password',
+    (_match, prefix) => `${prefix}${REDACTION_MARKER}`,
   );
   trackedReplace(
     /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
@@ -308,9 +365,15 @@ function redactNamedLines(text: string, onRedact: () => void): string {
   let result = '';
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
+
     const match = line.match(NAMED_LINE);
 
-    if (!match || !isSensitiveName(match[3]) || isCanonicalPlaceholder(match[5])) {
+    // A `value:` line directly under a `name:` line that holds a sensitive name is treated like
+    // a sensitive field itself, so block scalars and multi-line quotes are covered too.
+    const pairName = i > 0 && match?.[3] === 'value' ? lines[i - 1].match(PAIR_NAME_LINE) : null;
+    const sensitive = match !== null && (isSensitiveName(match[3]) || (pairName !== null && isSensitiveName(pairName[3])));
+
+    if (!match || !sensitive || isCanonicalPlaceholder(match[5])) {
       result += line + eols[i];
       continue;
     }

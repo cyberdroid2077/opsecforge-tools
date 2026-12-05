@@ -25,7 +25,7 @@ export const pageRevisions: Record<string, string> = {
   '/terms-of-service': '2026-10-23',
   '/tools': '2026-11-22',
   '/tools/base64-converter': '2026-11-21',
-  '/tools/env-sanitizer': '2026-11-05',
+  '/tools/env-sanitizer': '2026-12-05',
   '/tools/hash-generator': '2026-10-31',
   '/tools/json-beautifier': '2026-10-23',
   '/tools/jwt-decoder': '2026-11-22',

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Lock, Copy, Check, Trash2, ScanFace, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { sanitizeForSharing } from '@/lib/safe-share-sanitizer';
+import EnvSanitizerGuide from '@/components/tool-content/EnvSanitizerGuide';
 
 export default function EnvSanitizer() {
   const [input, setInput] = useState('');
@@ -107,14 +108,14 @@ export default function EnvSanitizer() {
         </div>
 
         {/* SEO & Educational Content Section */}
-        <section className="max-w-4xl mx-auto border-t border-slate-900 pt-24 pb-48">
+        <section className="max-w-4xl mx-auto border-t border-slate-900 pt-24 pb-12">
             <article className="prose prose-invert prose-slate lg:prose-lg max-w-none">
                 <h2 className="text-3xl font-bold text-slate-100">What does the Safe-to-Share Sanitizer do?</h2>
                 <p>
                     It makes a local, heuristic pass over <code>.env</code>, JSON, YAML, logs,
-                    headers, URLs, and cURL commands. It masks common credential formats and
-                    values stored under sensitive field names while preserving the surrounding
-                    text where feasible.
+                    headers, URLs, connection strings, and cURL or other command lines. It masks
+                    common credential formats and values stored under sensitive field names while
+                    preserving the surrounding text where feasible.
                 </p>
 
                 <h2 className="text-3xl font-bold text-slate-100 mt-16">How it works locally</h2>
@@ -128,12 +129,18 @@ export default function EnvSanitizer() {
                     data was removed. Review every output before sharing. If a real credential was exposed,
                     rotate or revoke it; redaction does not undo an earlier leak.
                 </p>
+            </article>
+        </section>
 
-                <h2 className="text-3xl font-bold text-slate-100 mt-16">FAQ</h2>
+        <EnvSanitizerGuide />
+
+        <section className="max-w-4xl mx-auto border-t border-slate-900 pt-16 pb-48">
+            <article className="prose prose-invert prose-slate lg:prose-lg max-w-none">
+                <h2 className="text-3xl font-bold text-slate-100">FAQ</h2>
                 <div className="space-y-8 mt-8">
                     <div className="p-6 bg-slate-900/50 rounded-2xl border border-slate-800">
                         <h4 className="text-slate-100 mt-0">Which secrets do you detect?</h4>
-                        <p className="text-slate-400 mb-0">The heuristic checks common provider tokens (for example AWS, Stripe, GitHub, GitLab, Slack, OpenAI, Anthropic, Google API, SendGrid, npm, Hugging Face, PyPI and Stripe restricted-key or webhook-secret formats, plus Slack and Discord incoming-webhook URLs), PEM, OpenSSH and PGP private-key blocks, authorization and cookie headers, credentials in URLs, sensitive query parameters, JWT-like strings, and values under common password, token, secret, and API-key field names (including camelCase names and multi-line YAML block or quoted values). A partly masked value such as pa****word is treated as a real value and redacted. It can miss custom formats and may flag benign values.</p>
+                        <p className="text-slate-400 mb-0">The heuristic checks common provider tokens (for example AWS, Stripe, GitHub, GitLab, Slack, OpenAI, Anthropic, Google API, SendGrid, npm, Hugging Face, PyPI and Stripe restricted-key or webhook-secret formats, plus Slack and Discord incoming-webhook URLs), PEM, OpenSSH and PGP private-key blocks, authorization, API-key and cookie headers (bare, or as JSON keys), credentials in URLs and in key=value connection strings, sensitive query parameters, long command-line options such as --password and --token, JWT-like strings, and values under common password, passphrase, token, secret, and API-key field names (including camelCase names, multi-line YAML block or quoted values, and Kubernetes-style name and value pairs). A partly masked value such as pa****word is treated as a real value and redacted. It can miss custom formats and may flag benign values.</p>
                     </div>
                     <div className="p-6 bg-slate-900/50 rounded-2xl border border-slate-800">
                         <h4 className="text-slate-100 mt-0">Is the redaction reversible?</h4>
@@ -148,6 +155,14 @@ export default function EnvSanitizer() {
                     decision you need to make.
                 </p>
                 <div className="not-prose mt-8 grid gap-4 sm:grid-cols-2">
+                    <Link
+                      href="/blog/how-to-sanitize-env-files-before-sharing"
+                      className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 transition-colors hover:border-emerald-500/30"
+                    >
+                      <h3 className="mb-2 text-lg font-bold text-slate-100">Sharing a .env file?</h3>
+                      <p className="mb-4 text-sm leading-relaxed text-slate-400">Cut it down to a synthetic example, review the draft, and commit a .env.example instead of the real file.</p>
+                      <span className="text-sm font-bold text-emerald-400">Read the sharing walkthrough →</span>
+                    </Link>
                     <Link
                       href="/blog/environment-variable-security-secrets-management"
                       className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 transition-colors hover:border-emerald-500/30"
