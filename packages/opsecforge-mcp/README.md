@@ -75,7 +75,9 @@ Every tool is read-only, runs locally, and returns readable errors instead of cr
 
 Reads a local text file and returns it with secrets replaced by `[REDACTED]`, plus a findings summary: type, count and **line numbers** (of the original file). Original values are never returned, and no part of a value is shown. The response starts with a notice that the original values did not leave the machine or reach the model.
 
-Only regular files (no directories, pipes, devices), at most **1 MiB**; larger files fail with an explicit message. Binary files are refused. Detects, among others: private key blocks (including **unterminated** ones, which are masked from BEGIN to the end of the text), sensitive named fields (`password`, `token`, `secret`, `*_KEY`, ...), `Authorization` / cookie / API-key headers, URL credentials, AWS, Stripe, GitHub, GitLab, Slack, Google, OpenAI, Anthropic and SendGrid key formats, and JWT-shaped strings.
+Only regular files (no directories, pipes, devices), at most **1 MiB**; larger files fail with an explicit message. Binary files are refused. Detects, among others: private key blocks (including **unterminated** ones, which are masked from BEGIN to the end of the text), sensitive named fields (`password`, `token`, `secret`, `*_KEY`, `*_PASS`, `PGPASSWORD`, ...), also behind a Dockerfile `ENV` / `ARG`, `set` or `$env:` prefix and in Kubernetes or JSON `name` / `value` pairs, `Authorization` / cookie / API-key headers (any scheme, also written as JSON or JavaScript properties), URL credentials (including `redis://:password@host`), `Password=` in semicolon-separated connection strings, long command-line options such as `--password` and `--token`, AWS, Stripe, GitHub, GitLab, Slack, Google, OpenAI, Anthropic, SendGrid, npm, Hugging Face and PyPI key formats, Slack and Discord webhook URLs, and JWT-shaped strings.
+
+What each rule matches, with examples of what it misses and what it flags by mistake, is documented on the [sanitizer page](https://www.opsecforge.com/tools/env-sanitizer); the browser tool and this server run the same code.
 
 ### `scan_secrets({ paths?, staged? })`
 
