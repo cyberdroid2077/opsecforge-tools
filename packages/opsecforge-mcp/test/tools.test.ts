@@ -40,6 +40,34 @@ const rejects = async (promise: Promise<unknown> | (() => unknown), match: RegEx
   expect((error as ToolError).message).toMatch(match);
 };
 
+/** One line per credential shape the shared sanitizer learned between 0.1.1 and 0.1.2. All values are synthetic. */
+const SHAPES_0_1_2 = (() => {
+  const value = (tag: string) => `Synth-${tag}-NotReal-0123456789`;
+  const npmToken = ['npm', 'SyntheticNpmToken0123456789abcdefghij'].join('_');
+  const values = ['Pg', 'Smtp', 'Scheme', 'Redis', 'Mssql', 'Flag', 'Kube', 'Fetch'].map(value);
+  const [pg, smtp, scheme, redis, mssql, flag, kube, fetchKey] = values;
+  const lines = [
+    `PGPASSWORD=${pg}`, // 1: "password" with no separator before it
+    `ENV SMTP_PASS=${smtp}`, // 2: Dockerfile prefix, _PASS name
+    `Authorization: Token ${scheme}`, // 3: scheme other than Bearer / Basic
+    `CACHE=redis://:${redis}@cache.internal:6379/0`, // 4: URL password with an empty user name
+    `Server=db.internal;Database=app;User Id=app;Password=${mssql};`, // 5: semicolon connection string
+    `deploy --token=${flag} --region eu-west-1`, // 6: long command-line option
+    '        - name: DB_PASSWORD', // 7
+    `          value: ${kube}`, // 8: Kubernetes name / value pair, the value is on its own line
+    `NPM_TOKEN=${npmToken}`, // 9: npm access token format
+    `  headers: { 'X-Api-Key': '${fetchKey}' },`, // 10: credential header written as a JS property
+    'docker login --password-stdin registry.internal', // 11: reads from stdin, nothing to redact
+    'LOG_LEVEL=info', // 12
+  ];
+  return {
+    lines,
+    values: [...values, npmToken],
+    kept: ['--password-stdin registry.internal', 'LOG_LEVEL=info', '--region eu-west-1', 'cache.internal:6379/0'],
+    secretLines: [1, 2, 3, 4, 5, 6, 8, 9, 10],
+  };
+})();
+
 describe('redact_file', () => {
   it('returns redacted content, a findings summary and a local-only notice, never the raw values', async () => {
     const file = writeFile(
@@ -77,6 +105,16 @@ describe('redact_file', () => {
     expect(out).not.toContain(SYN.keyBody);
     expect(out).not.toContain(SYN.keyBody2);
     expect(out).toMatch(/unterminated/);
+  });
+
+  it('redacts the credential shapes added in 0.1.2 and gives a line number for each', async () => {
+    const file = writeFile(dir, 'incident-notes.txt', SHAPES_0_1_2.lines.join('\n'));
+    const out = await redactFile({ path: file });
+    for (const raw of SHAPES_0_1_2.values) expect(out).not.toContain(raw);
+    for (const kept of SHAPES_0_1_2.kept) expect(out).toContain(kept);
+    const where = out.slice(out.indexOf('Where ('), out.indexOf('----- redacted content -----'));
+    for (const line of SHAPES_0_1_2.secretLines) expect(where).toMatch(new RegExp(`^  L${line}  `, 'm'));
+    expect(where).not.toMatch(/^  L(?:7|11|12)  /m);
   });
 
   it('says so when nothing matched', async () => {
@@ -164,6 +202,14 @@ describe('scan_secrets', () => {
     expect(out).not.toContain('skip.env');
     expect(out).toMatch(/1 binary/);
     for (const raw of [SYN.stripe, SYN.github]) expect(out).not.toContain(raw);
+  });
+
+  it('reports the credential shapes added in 0.1.2 by line without raw values', async () => {
+    const file = writeFile(dir, 'shapes/incident-notes.txt', SHAPES_0_1_2.lines.join('\n'));
+    const out = await scanSecrets({ paths: [file] });
+    for (const raw of SHAPES_0_1_2.values) expect(out).not.toContain(raw);
+    for (const line of SHAPES_0_1_2.secretLines) expect(out).toMatch(new RegExp(`incident-notes\\.txt:${line}  `));
+    expect(out).toMatch(new RegExp(`Result: ${SHAPES_0_1_2.secretLines.length} potential secret location`));
   });
 
   it('reports a clean scan honestly and errors without inputs or on bad paths', async () => {
