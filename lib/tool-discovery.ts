@@ -126,6 +126,11 @@ export const toolDiscovery: Record<string, ToolDiscovery> = {
         href: '/blog/how-to-generate-uuids-in-browser',
         note: 'Web Crypto usage, collision odds, v4 versus v7, and why a UUID is not a secret.',
       },
+      {
+        title: 'BOLA: broken object level authorization in APIs',
+        href: '/blog/bola-broken-object-level-authorization-api-2026',
+        note: 'Why a random ID is not an access check: the server still has to confirm the caller may read that object.',
+      },
     ],
     tools: [],
   },

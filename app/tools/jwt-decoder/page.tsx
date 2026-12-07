@@ -444,7 +444,9 @@ console.log(given.length === expected.length && timingSafeEqual(given, expected)
                     for how <code>alg: none</code> and RS256-to-HS256 confusion happen, and the{' '}
                     <Link href="/tools/jwt-encoder">JWT Encoder</Link> to create HMAC-signed test tokens. A matching signature does not
                     make a token trustworthy: you still need to check <code>iss</code>, <code>aud</code>, <code>exp</code>, the token
-                    type, and where the key came from.
+                    type, and where the key came from. A verified <code>iss</code> also has to be used afterwards: the{' '}
+                    <Link href="/blog/cve-2026-59208-n8n-token-exchange-cross-issuer-confusion-2026">n8n CVE-2026-59208 write-up</Link>{' '}
+                    covers a login flow that checked the issuer and then looked up the account by <code>sub</code> alone.
                 </p>
 
                 <h2 id="jwe" className="text-3xl font-bold text-slate-100 mt-16">Encrypted JWTs (JWE): what you can read without the key</h2>

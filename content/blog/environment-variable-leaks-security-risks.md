@@ -109,6 +109,8 @@ Redact secrets before data leaves the process. Do not log complete headers, cook
 
 Process isolation and operating-system permissions matter; it is inaccurate to assume that every process can read every other process's environment. It is also unsafe to treat the environment as a secret boundary. A sufficiently privileged user, debugger, platform administrator, same-user process, or compromised application may be able to access the value.
 
+The same holds one level up, at the platform that stores the variables. In its [April 2026 security bulletin](https://vercel.com/kb/bulletin/vercel-april-2026-security-incident), Vercel reported that an attacker who reached its environment through an employee's account enumerated and decrypted environment variables that were not marked sensitive. [Vercel Context.ai incident: OAuth app governance lessons](/blog/oauth-apps-supply-chain-breach-vercel-2026) covers what Vercel confirmed and how the access began.
+
 The [OWASP Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html) recommends centralized lifecycle controls, access restrictions, auditing, rotation, and revocation. Environment variables provide none of those controls by themselves.
 
 ### 5. Long-lived credentials spread across systems

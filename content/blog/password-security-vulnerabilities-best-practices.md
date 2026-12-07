@@ -59,6 +59,6 @@ We read the generator (`lib/password.ts`, used by `components/PasswordGeneratorT
 
 For service operators: require the minimum in 3.1.1.2; drop composition rules and scheduled expiry; check the full password against a blocklist; allow pasting and password managers; hash with a salted, suitable scheme; rate-limit failures.
 
-For individuals: one unique password per site; generate rather than invent; use a manager; prefer a six-word phrase from a dice-based list where you must type the secret yourself; add phishing-resistant authentication where offered.
+For individuals: one unique password per site; generate rather than invent; use a manager; prefer a six-word phrase from a dice-based list where you must type the secret yourself; add phishing-resistant authentication where offered. A link that starts on a genuine identity-provider hostname can still end on a phishing page; [OAuth redirect abuse](/blog/oauth-redirect-abuse-microsoft-warning-2026) explains how.
 
 Try the [Password Generator](/tools/password-generator) for random character passwords, which runs in your browser.
