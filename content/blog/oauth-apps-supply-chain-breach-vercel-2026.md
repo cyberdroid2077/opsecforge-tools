@@ -59,6 +59,8 @@ Microsoft recommends restricting user consent to selected permissions for applic
 
 Verified-publisher status is useful context, not proof that an application is safe or that every requested permission is necessary. Tenant-wide admin consent is a sensitive operation and should not be granted merely because an application is popular or already used by many people.
 
+A granted token is not the only way an OAuth application can be turned against a tenant. [OAuth redirect abuse](/blog/oauth-redirect-abuse-microsoft-warning-2026) covers campaigns Microsoft documented in which the authorization endpoint's error redirect, not a token, carried users to a phishing page.
+
 ## Incident-response checklist
 
 If your organization used the implicated app or observes suspicious third-party OAuth activity:

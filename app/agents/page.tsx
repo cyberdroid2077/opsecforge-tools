@@ -129,6 +129,9 @@ export default function AgentsPage() {
           <ul>
             <li><a href="https://www.npmjs.com/package/opsecforge-mcp" rel="noopener">opsecforge-mcp on npm</a></li>
             <li><a href="https://github.com/cyberdroid2077/opsecforge-tools/tree/main/packages/opsecforge-mcp" rel="noopener">Source on GitHub</a> (MIT)</li>
+            <li>
+              <Link href="/blog/ai-agent-credential-security-nhi-governance-2026">AI agent credential security</Link>: the reasoning behind these tools, with <code>redact_file</code> run on a synthetic <code>.env</code>, what the guard hook intercepts, and the controls they do not replace (scoped tokens, expiry, rotation).
+            </li>
           </ul>
           <h3 className="text-slate-100">Related browser tools on this site</h3>
           <ul>

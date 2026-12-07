@@ -74,6 +74,23 @@ export default function ToolsPage() {
               not submitted to OpsecForge for processing unless a tool page explicitly says
               otherwise.
             </p>
+            <p className="mt-4 leading-7 text-slate-400">
+              For the practices these tools support, read the{' '}
+              <Link
+                href="/blog/secure-coding-practices-development-security"
+                className="text-emerald-400 underline underline-offset-4 hover:text-emerald-300"
+              >
+                secure coding practices guide
+              </Link>
+              ; for the terms used on the tool pages, see the{' '}
+              <Link
+                href="/glossary"
+                className="text-emerald-400 underline underline-offset-4 hover:text-emerald-300"
+              >
+                glossary
+              </Link>
+              .
+            </p>
           </header>
 
           <nav aria-label="Tool categories" className="mb-14 flex flex-wrap gap-3">

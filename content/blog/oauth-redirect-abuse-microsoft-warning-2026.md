@@ -72,7 +72,7 @@ Microsoft publishes product-specific hunting queries and observed indicators in 
 Tenant controls reduce exposure even though they cannot change how every external authorization server handles errors.
 
 - Limit user consent to applications and permissions that meet the organization's policy. Route higher-risk consent through an administrator review process.
-- Regularly review granted permissions and remove unused, abandoned, or overprivileged applications.
+- Regularly review granted permissions and remove unused, abandoned, or overprivileged applications. The [Vercel Context.ai incident write-up](/blog/oauth-apps-supply-chain-breach-vercel-2026) lists what to record for each third-party grant and how to contain one that is compromised.
 - Prefer verified publishers and explicitly approved applications where the platform supports those controls, while recognizing that publisher verification is not a guarantee of benign behavior.
 - Apply Conditional Access and identity-risk controls based on the organization's threat model.
 - Keep email, identity, browser, and endpoint detections connected. The campaign crossed those boundaries, so a single-domain blocklist is insufficient.
