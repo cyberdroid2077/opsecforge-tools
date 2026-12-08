@@ -21,6 +21,25 @@ type Entry = {
 
 const entries: Entry[] = [
   {
+    date: '2026-12-08',
+    title: 'JSON Beautifier: output that changed values without saying so',
+    body: (
+      <>
+        <p>
+          Until 2026-12-08 the <Link className={linkClass} href="/tools/json-beautifier">JSON Beautifier</Link> parsed the input with <code>JSON.parse</code> and wrote it back with <code>JSON.stringify</code>. The output was therefore what JavaScript made of the document, not the document itself. The guide on the page described the rounding of large integers and the reordering of integer-like keys, and the tool warned about integers above 2<sup>53</sup> − 1. Three changes happened with no warning:
+        </p>
+        <ul>
+          <li>A number too large for a double, such as <code>1e400</code>, was written back as <code>null</code>.</li>
+          <li>When an object repeated a key, only the last member was kept.</li>
+          <li>Decimals with more digits than a double holds, such as <code>12345678901234567890.5</code>, were rounded.</li>
+        </ul>
+        <p>
+          The formatter now checks the syntax itself and copies every string and number as written, so only the whitespace between tokens changes. Repeated keys and numbers that JavaScript cannot hold exactly are listed under the toolbar. If you used the tool before this date on a document with repeated keys or very large numbers, compare the result with your original.
+        </p>
+      </>
+    ),
+  },
+  {
     date: '2026-11-15 and 2026-11-26',
     title: 'Articles that still described the JWT Decoder as it used to be',
     body: (
