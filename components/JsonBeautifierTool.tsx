@@ -16,7 +16,15 @@ import {
   Wand2,
   Zap,
 } from 'lucide-react';
-import { beautifyJson, findUnsafeIntegers, minifyJson as minifyJsonText } from '@/lib/json-format';
+import {
+  EMPTY_JSON_MESSAGE,
+  formatJson as formatJsonText,
+  jsonErrorExcerpt,
+  JsonSyntaxError,
+  type JsonDuplicateKey,
+  type JsonIndent,
+  type JsonInexactNumber,
+} from '@/lib/json-format';
 
 type JsonBeautifierToolProps = {
   breadcrumbLabel?: string;
@@ -24,39 +32,81 @@ type JsonBeautifierToolProps = {
   children?: ReactNode;
 };
 
+type ErrorState = {
+  message: string;
+  /** Where the error is; null for problems that are not tied to a position. */
+  position: { line: number; column: number } | null;
+  hint: string;
+  excerpt: string;
+};
+
+type Notices = {
+  duplicateKeys: JsonDuplicateKey[];
+  inexactNumbers: JsonInexactNumber[];
+  strippedBom: boolean;
+};
+
+const NO_NOTICES: Notices = { duplicateKeys: [], inexactNumbers: [], strippedBom: false };
+const LISTED_NOTICES = 3;
+const LITERAL_PREVIEW = 40;
+
+const preview = (literal: string) =>
+  literal.length > LITERAL_PREVIEW ? `${literal.slice(0, LITERAL_PREVIEW)}…` : literal;
+
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
 export default function JsonBeautifierTool({
   breadcrumbLabel = 'JSON Beautifier',
   children,
 }: JsonBeautifierToolProps) {
   const [input, setInput] = useState('');
   const [output, setOutput] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<ErrorState | null>(null);
   const [copied, setCopied] = useState(false);
-  const [indentation, setIndentation] = useState<2 | 4>(2);
+  const [indentation, setIndentation] = useState<JsonIndent>(2);
+  const [notices, setNotices] = useState<Notices>(NO_NOTICES);
 
-  const [unsafeIntegers, setUnsafeIntegers] = useState<string[]>([]);
-
-  const runTransform = (transform: (text: string) => string) => {
+  const runTransform = (indent: JsonIndent | 0) => {
     try {
-      setOutput(transform(input));
-      setUnsafeIntegers(findUnsafeIntegers(input));
-      setError('');
+      const result = formatJsonText(input, indent);
+      setOutput(result.output);
+      setNotices({
+        duplicateKeys: result.duplicateKeys,
+        inexactNumbers: result.inexactNumbers,
+        strippedBom: result.strippedBom,
+      });
+      setError(null);
     } catch (err) {
       setOutput('');
-      setUnsafeIntegers([]);
-      setError(`Invalid JSON: ${err instanceof Error ? err.message : 'Unable to parse input.'}`);
+      setNotices(NO_NOTICES);
+      if (err instanceof JsonSyntaxError) {
+        const isEmpty = err.message === EMPTY_JSON_MESSAGE;
+        setError({
+          message: err.message,
+          position: isEmpty ? null : { line: err.line, column: err.column },
+          hint: isEmpty ? '' : (err.hint ?? ''),
+          excerpt: isEmpty ? '' : jsonErrorExcerpt(input, err),
+        });
+      } else {
+        setError({
+          message: err instanceof Error ? err.message : 'Unable to format the input.',
+          position: null,
+          hint: '',
+          excerpt: '',
+        });
+      }
     }
   };
 
-  const formatJson = () => runTransform((text) => beautifyJson(text, indentation));
+  const formatJson = () => runTransform(indentation);
 
-  const minifyJson = () => runTransform(minifyJsonText);
+  const minifyJson = () => runTransform(0);
 
   const clearAll = () => {
     setInput('');
     setOutput('');
-    setError('');
-    setUnsafeIntegers([]);
+    setError(null);
+    setNotices(NO_NOTICES);
     setCopied(false);
   };
 
@@ -108,15 +158,16 @@ export default function JsonBeautifierTool({
 
           <p className="max-w-3xl text-lg leading-relaxed text-slate-400">
             Paste raw API payloads, log fragments, or minified config blobs into a
-            browser-local workspace. OpsecForge parses them client-side with native JSON APIs and
-            does not send the pasted payload to a tool-processing backend. The page itself still
-            loads site resources and aggregate analytics.
+            browser-local workspace. OpsecForge checks them against RFC 8259 with its own parser in
+            your browser and does not send the pasted payload to a tool-processing backend. The page
+            itself still loads site resources and aggregate analytics. Formatting copies every
+            string and number exactly as written; only the whitespace between tokens changes.
           </p>
 
           <div className="mt-8 flex flex-wrap gap-4">
             <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold text-emerald-400">
               <Cpu size={14} />
-              Native JSON.parse()
+              RFC 8259 Syntax Check
             </div>
             <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold text-emerald-400">
               <Network size={14} />
@@ -137,8 +188,9 @@ export default function JsonBeautifierTool({
                 Transform Controls
               </div>
               <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
-                Use beautify to normalize spacing with native stringification, or minify to compress
-                the same JSON into a single line. Invalid payloads surface an immediate parser error.
+                Beautify re-indents the document and minify removes the whitespace between tokens.
+                Both leave strings, numbers, key order and duplicate keys as written. Invalid input
+                shows the line, the column and a suggested fix.
               </p>
             </div>
 
@@ -195,27 +247,90 @@ export default function JsonBeautifierTool({
           </div>
 
           {error ? (
-            <div className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-sm text-rose-300">
+            <div
+              role="alert"
+              className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-sm text-rose-300"
+            >
               <ShieldAlert className="mt-0.5 shrink-0" size={18} />
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="mb-1 text-xs font-bold uppercase tracking-[0.22em] text-rose-200">
                   Validation Error
                 </div>
-                <p>{error}</p>
+                <p className="break-words">
+                  {error.position
+                    ? `Line ${error.position.line}, column ${error.position.column}: ${error.message}`
+                    : error.message}
+                </p>
+                {error.hint ? <p className="mt-2 break-words text-rose-200">{error.hint}</p> : null}
+                {error.excerpt ? (
+                  <pre className="mt-3 max-w-full overflow-x-auto rounded-xl border border-rose-500/20 bg-slate-950/70 p-3 font-mono text-xs leading-5 text-rose-200">
+                    {error.excerpt}
+                  </pre>
+                ) : null}
               </div>
             </div>
           ) : null}
 
-          {unsafeIntegers.length > 0 ? (
+          {notices.strippedBom ? (
+            <div role="status" className="mb-6 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-200">
+              <div className="mb-1 text-xs font-bold uppercase tracking-[0.22em] text-amber-300">
+                Byte order mark removed
+              </div>
+              <p>
+                The input started with a byte order mark (U+FEFF). RFC 8259 lets parsers ignore it, and the
+                output does not include it. Line and column numbers count from the text after it.
+              </p>
+            </div>
+          ) : null}
+
+          {notices.duplicateKeys.length > 0 ? (
+            <div role="status" className="mb-6 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-200">
+              <div className="mb-1 text-xs font-bold uppercase tracking-[0.22em] text-amber-300">
+                Duplicate keys
+              </div>
+              <p className="break-words">
+                {notices.duplicateKeys.length}{' '}
+                {plural(notices.duplicateKeys.length, 'object member repeats', 'object members repeat')} a name already
+                used in the same object:{' '}
+                {notices.duplicateKeys.slice(0, LISTED_NOTICES).map((dup, index) => (
+                  <span key={`${dup.path}-${dup.line}-${dup.column}`}>
+                    {index > 0 ? '; ' : ''}
+                    <code className="font-mono text-amber-100">{preview(dup.path)}</code> on line {dup.line} (first on
+                    line {dup.firstLine})
+                  </span>
+                ))}
+                {notices.duplicateKeys.length > LISTED_NOTICES
+                  ? `; and ${notices.duplicateKeys.length - LISTED_NOTICES} more`
+                  : ''}
+                . The output keeps every duplicate member. Most parsers keep only the last one, and RFC 8259 says
+                the behavior is unpredictable when names are not unique.
+              </p>
+            </div>
+          ) : null}
+
+          {notices.inexactNumbers.length > 0 ? (
             <div role="status" className="mb-6 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-200">
               <div className="mb-1 text-xs font-bold uppercase tracking-[0.22em] text-amber-300">
                 Number precision
               </div>
-              <p>
-                {unsafeIntegers.length === 1 ? 'An integer in the input is' : `${unsafeIntegers.length} integers in the input are`} larger than
-                2<sup>53</sup> − 1 (9007199254740991). JSON.parse rounds such values to the nearest double, so the output
-                differs from the input: {unsafeIntegers.slice(0, 3).join(', ')}{unsafeIntegers.length > 3 ? ', …' : ''}.
-                Keep these values as strings if the exact digits matter.
+              <p className="break-words">
+                {notices.inexactNumbers.length}{' '}
+                {plural(notices.inexactNumbers.length, 'number', 'numbers')} would change if read and written back
+                by JavaScript:{' '}
+                {notices.inexactNumbers.slice(0, LISTED_NOTICES).map((num, index) => (
+                  <span key={`${num.line}-${num.column}`}>
+                    {index > 0 ? ', ' : ''}
+                    <code className="font-mono text-amber-100">
+                      {preview(num.literal)} → {num.readAs}
+                    </code>{' '}
+                    (line {num.line})
+                  </span>
+                ))}
+                {notices.inexactNumbers.length > LISTED_NOTICES
+                  ? `, and ${notices.inexactNumbers.length - LISTED_NOTICES} more`
+                  : ''}
+                . The output keeps them as written; JavaScript&apos;s JSON.parse reads each one as the value on the
+                right. If the exact digits matter, have the producer send them as strings.
               </p>
             </div>
           ) : null}
@@ -234,7 +349,8 @@ export default function JsonBeautifierTool({
                 value={input}
                 onChange={(event) => {
                   setInput(event.target.value);
-                  setError('');
+                  setError(null);
+                  setNotices(NO_NOTICES);
                 }}
                 placeholder='Paste raw JSON here, for example {"service":"api","status":"ok"}'
                 className="h-[460px] w-full resize-none rounded-3xl border border-slate-800 bg-slate-950/70 p-6 font-mono text-sm leading-6 text-cyan-300 outline-none transition-all placeholder:text-slate-700 focus:border-emerald-500/40 focus:ring-1 focus:ring-emerald-500/20"
@@ -265,14 +381,14 @@ export default function JsonBeautifierTool({
             <div className="flex items-center gap-5">
               <span className="flex items-center gap-1.5">
                 <Code2 size={14} className="text-emerald-500" />
-                JSON.stringify(data, null, {indentation})
+                {indentation}-space indent, tokens copied as written
               </span>
               <span className="flex items-center gap-1.5">
                 <Lock size={14} className="text-cyan-500" />
-                Browser-local parsing
+                Browser-local formatting
               </span>
             </div>
-            <span>Strict syntax validation via native parser</span>
+            <span>Strict RFC 8259 syntax validation</span>
           </div>
         </section>
 
@@ -284,8 +400,8 @@ export default function JsonBeautifierTool({
                   Beautify
                 </div>
                 <p className="text-sm leading-7 text-slate-400">
-                  Normalize nested payloads with either 2-space or 4-space indentation for easier
-                  debugging, diffing, and incident review.
+                  Re-indent nested payloads with 2 or 4 spaces. Strings and numbers are copied exactly
+                  as written, so the result differs from the input in layout only.
                 </p>
               </div>
               <div className="rounded-3xl border border-slate-800 bg-slate-900/40 p-6">
@@ -293,8 +409,9 @@ export default function JsonBeautifierTool({
                   Validate
                 </div>
                 <p className="text-sm leading-7 text-slate-400">
-                  Catch malformed commas, unexpected tokens, and broken quotes instantly with the same
-                  parser your JavaScript runtime uses.
+                  Trailing commas, single quotes, comments and other mistakes are reported with the
+                  line, the column and a suggested fix. Duplicate keys and numbers JavaScript would
+                  round are flagged.
                 </p>
               </div>
               <div className="rounded-3xl border border-slate-800 bg-slate-900/40 p-6">
@@ -302,8 +419,8 @@ export default function JsonBeautifierTool({
                   Minify
                 </div>
                 <p className="text-sm leading-7 text-slate-400">
-                  Collapse valid JSON into a single-line payload when you need compact fixtures,
-                  compact logs, or quick copy-paste into headers and requests.
+                  Remove the whitespace between tokens to get a single-line payload for fixtures,
+                  logs, or quick copy-paste into headers and requests.
                 </p>
               </div>
             </div>

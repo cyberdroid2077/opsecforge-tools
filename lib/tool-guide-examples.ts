@@ -103,49 +103,41 @@ export const BASE64_K8S_SECRET_EXAMPLE = {
   withoutNewline: 'YWRtaW4=',
 } as const;
 
+/*
+ * One input run through this tool's formatter (thisTool) and through
+ * JSON.stringify(JSON.parse(input)) (viaJsonParse). The guide shows both and
+ * explains each difference; the test pins both strings and the inexact list.
+ * The input has two "n" members and the integer-like keys "2" and "1".
+ */
 export const JSON_GUIDE_PRECISION = {
-  input: '{"id":12345678901234567890,"price":10.50,"exp":1e2}',
-  minified: '{"id":12345678901234567000,"price":10.5,"exp":100}',
-  unsafe: ['12345678901234567890'],
+  input:
+    '{ "id": 12345678901234567890, "price": 10.50, "huge": 1e400, "b": 1, "2": 2, "1": 3, "name": "\\u00e9", "n": 1, "n": 2 }',
+  thisTool:
+    '{"id":12345678901234567890,"price":10.50,"huge":1e400,"b":1,"2":2,"1":3,"name":"\\u00e9","n":1,"n":2}',
+  viaJsonParse: '{"1":3,"2":2,"id":12345678901234567000,"price":10.5,"huge":null,"b":1,"name":"é","n":2}',
+  inexact: [
+    { literal: '12345678901234567890', readAs: '12345678901234567000' },
+    { literal: '1e400', readAs: 'null' },
+  ],
+  duplicateKey: 'n',
 } as const;
 
+/*
+ * Inputs for the "Errors this tool reports" table. The page runs each one
+ * through formatJson and prints the message and hint it throws; the test pins
+ * the position and a fragment of the message.
+ */
 export const JSON_GUIDE_ERRORS = [
-  {
-    mistake: 'Trailing comma',
-    input: '{"a":1,}',
-    v8: 'Expected double-quoted property name in JSON at position 7 (line 1 column 8)',
-    expect: ['double-quoted property name', 'position 7'],
-  },
-  {
-    mistake: 'Single quotes',
-    input: "{'a':1}",
-    v8: "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
-    expect: ['property name', 'position 1'],
-  },
-  {
-    mistake: 'Unquoted key',
-    input: '{a:1}',
-    v8: "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
-    expect: ['property name', 'position 1'],
-  },
-  {
-    mistake: 'Comment',
-    input: '{"a":1 // note }',
-    v8: "Expected ',' or '}' after property value in JSON at position 7 (line 1 column 8)",
-    expect: ['after property value', 'position 7'],
-  },
-  {
-    mistake: 'NaN',
-    input: '{"a":NaN}',
-    v8: 'Unexpected token \'N\', "{"a":NaN}" is not valid JSON',
-    expect: ["Unexpected token 'N'"],
-  },
-  {
-    mistake: 'Leading zero',
-    input: '{"a":01}',
-    v8: 'Unexpected number in JSON at position 6 (line 1 column 7)',
-    expect: ['Unexpected number', 'position 6'],
-  },
+  { mistake: 'Trailing comma', input: '{"a":1,}', line: 1, column: 7, expect: 'Trailing comma before "}"' },
+  { mistake: 'Single quotes', input: "{'a':1}", line: 1, column: 2, expect: 'Single-quoted string' },
+  { mistake: 'Unquoted key', input: '{a:1}', line: 1, column: 2, expect: 'not in double quotes' },
+  { mistake: 'Comment', input: '{"a":1} // note', line: 1, column: 9, expect: 'Comment ("//")' },
+  { mistake: 'NaN', input: '{"a":NaN}', line: 1, column: 6, expect: '"NaN" is not valid JSON' },
+  { mistake: 'Python literal', input: '{"a":True}', line: 1, column: 6, expect: '"True" must be lowercase' },
+  { mistake: 'Leading zero', input: '{"a":01}', line: 1, column: 6, expect: 'leading zero' },
+  { mistake: 'Missing comma', input: '[1 2]', line: 1, column: 4, expect: 'Missing comma between elements' },
+  { mistake: 'Invalid escape', input: '{"a":"\\x41"}', line: 1, column: 7, expect: 'Invalid escape sequence' },
+  { mistake: 'Two documents', input: '{"a":1}{"b":2}', line: 1, column: 8, expect: 'Unexpected content after the end' },
 ] as const;
 
 export const WEBHOOK_GITHUB_VECTOR = {

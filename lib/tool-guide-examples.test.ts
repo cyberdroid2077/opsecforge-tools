@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { compareDigest, digestFile } from './file-checksum';
 import { analyzeTimeClaim, decodeJwt, encodeJwt } from './jwt';
 import { decodeBase64Bytes, decodeBase64Text, detectFileSignature, encodeBase64Bytes, encodeBase64Text } from './base64-codec';
-import { beautifyJson, findUnsafeIntegers, minifyJson } from './json-format';
+import { formatJson, JsonSyntaxError, minifyJson } from './json-format';
 import { countStringsUsingEveryPool, estimateEntropyBits, policyEntropyBits } from './password';
 import { SQLFormatter } from './sql-formatter';
 import {
@@ -216,30 +216,44 @@ describe('base64 guide examples', () => {
 });
 
 describe('json guide examples', () => {
-  it('shows the precision change for integers beyond 2^53 - 1', () => {
-    expect(minifyJson(JSON_GUIDE_PRECISION.input)).toBe(JSON_GUIDE_PRECISION.minified);
-    expect(findUnsafeIntegers(JSON_GUIDE_PRECISION.input)).toEqual([...JSON_GUIDE_PRECISION.unsafe]);
+  const ex = JSON_GUIDE_PRECISION;
+
+  it('copies every token of the comparison input and reports what JSON.parse would change', () => {
+    const result = formatJson(ex.input, 0);
+
+    expect(result.output).toBe(ex.thisTool);
+    expect(JSON.stringify(JSON.parse(ex.input))).toBe(ex.viaJsonParse);
+    expect(result.inexactNumbers.map(({ literal, readAs }) => ({ literal, readAs }))).toEqual([...ex.inexact]);
+    expect(result.duplicateKeys.map((d) => d.key)).toEqual([ex.duplicateKey]);
   });
 
-  it('ignores digits inside strings and decimals when looking for unsafe integers', () => {
-    expect(findUnsafeIntegers('{"s":"99999999999999999999","f":99999999999999999999.5,"ok":9007199254740991}')).toEqual([]);
-    expect(findUnsafeIntegers('[-9007199254740993]')).toEqual(['-9007199254740993']);
+  it('shows the same differences the page explains: key order, escapes, null, rounding', () => {
+    expect(Object.keys(JSON.parse(ex.input))).toEqual(['1', '2', 'id', 'price', 'huge', 'b', 'name', 'n']);
+    expect(ex.thisTool.indexOf('"b"')).toBeLessThan(ex.thisTool.indexOf('"2"'));
+    expect(ex.thisTool).toContain('10.50');
+    expect(ex.viaJsonParse).toContain('"huge":null');
+    expect(ex.thisTool).toContain('\\u00e9');
+    expect(ex.viaJsonParse).toContain('é');
+    expect(Number.MAX_SAFE_INTEGER).toBe(9007199254740991);
   });
 
-  it('keeps the last value for duplicate keys', () => {
-    expect(beautifyJson('{"a":1,"a":2}', 2)).toBe('{\n  "a": 2\n}');
+  it('keeps both members of a duplicate key and reports the second', () => {
+    const result = formatJson('{"a":1,"a":2}', 2);
+    expect(result.output).toBe('{\n  "a": 1,\n  "a": 2\n}');
+    expect(result.duplicateKeys).toEqual([{ key: 'a', path: '$.a', line: 1, column: 8, firstLine: 1 }]);
   });
 
-  it.each(JSON_GUIDE_ERRORS)('rejects: $mistake', ({ input, expect: fragments, v8 }) => {
-    expect(() => beautifyJson(input, 2)).toThrow(SyntaxError);
+  it.each(JSON_GUIDE_ERRORS)('rejects: $mistake', ({ input, line, column, expect: fragment }) => {
+    expect(() => minifyJson(input)).toThrow(JsonSyntaxError);
     try {
-      beautifyJson(input, 2);
+      minifyJson(input);
     } catch (error) {
-      for (const fragment of fragments) {
-        expect((error as Error).message).toContain(fragment);
-      }
+      const syntaxError = error as JsonSyntaxError;
+      expect(syntaxError.message).toContain(fragment);
+      expect([syntaxError.line, syntaxError.column]).toEqual([line, column]);
+      expect(syntaxError.hint?.length).toBeGreaterThan(0);
     }
-    expect(v8.length).toBeGreaterThan(0);
+    expect(() => JSON.parse(input)).toThrow();
   });
 });
 

@@ -10,6 +10,11 @@ import {
   generatePassword,
 } from '@/lib/password';
 
+type PasswordOptions = Record<keyof typeof PASSWORD_CHARSETS, boolean>;
+
+const poolsFor = (options: PasswordOptions) =>
+  Object.entries(options).filter(([, enabled]) => enabled).map(([key]) => PASSWORD_CHARSETS[key as keyof typeof PASSWORD_CHARSETS]);
+
 export default function PasswordGeneratorTool({ children }: { children?: ReactNode }) {
   const [length, setLength] = useState(16);
   const [options, setOptions] = useState({
@@ -21,10 +26,7 @@ export default function PasswordGeneratorTool({ children }: { children?: ReactNo
   const [password, setPassword] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const activePools = useMemo(
-    () => Object.entries(options).filter(([, enabled]) => enabled).map(([key]) => PASSWORD_CHARSETS[key as keyof typeof PASSWORD_CHARSETS]),
-    [options]
-  );
+  const activePools = useMemo(() => poolsFor(options), [options]);
 
   const poolSize = useMemo(() => activePools.reduce((sum, pool) => sum + pool.length, 0), [activePools]);
   const entropyBits = useMemo(() => estimateEntropyBits(length, poolSize), [length, poolSize]);
@@ -33,6 +35,18 @@ export default function PasswordGeneratorTool({ children }: { children?: ReactNo
   const buildPassword = () => {
     setPassword(generatePassword(length, activePools));
     setCopied(false);
+  };
+
+  // The strength panel describes the current settings. Once a password is on
+  // screen, a settings change replaces it, so the two never disagree.
+  const changeSettings = (nextLength: number, nextOptions: PasswordOptions) => {
+    setLength(nextLength);
+    setOptions(nextOptions);
+
+    if (password) {
+      setPassword(generatePassword(nextLength, poolsFor(nextOptions)));
+      setCopied(false);
+    }
   };
 
   const copyPassword = async () => {
@@ -80,8 +94,8 @@ export default function PasswordGeneratorTool({ children }: { children?: ReactNo
                 {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
-            <div className="break-all font-mono text-2xl leading-10 text-emerald-300 min-h-10">
-              {password || 'Press Generate Password to create one.'}
+            <div data-testid="generated-password" className="break-all font-mono text-2xl leading-10 text-emerald-300 min-h-10">
+              {password || (poolSize ? 'Press Generate Password to create one.' : 'Select at least one character set.')}
             </div>
           </div>
 
@@ -96,7 +110,8 @@ export default function PasswordGeneratorTool({ children }: { children?: ReactNo
                 min={8}
                 max={128}
                 value={length}
-                onChange={(event) => setLength(Number(event.target.value))}
+                aria-label="Password length"
+                onChange={(event) => changeSettings(Number(event.target.value), options)}
                 className="w-full accent-emerald-500"
               />
               <div className="mt-2 flex justify-between text-[11px] font-bold uppercase tracking-[0.18em] text-slate-600">
@@ -123,7 +138,7 @@ export default function PasswordGeneratorTool({ children }: { children?: ReactNo
                 <input
                   type="checkbox"
                   checked={enabled}
-                  onChange={(event) => setOptions((current) => ({ ...current, [key]: event.target.checked }))}
+                  onChange={(event) => changeSettings(length, { ...options, [key]: event.target.checked })}
                   className="h-4 w-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500/30"
                 />
                 {key === 'uppercase' && 'Uppercase Letters'}
@@ -137,7 +152,8 @@ export default function PasswordGeneratorTool({ children }: { children?: ReactNo
           <div className="flex flex-wrap items-center gap-4">
             <button
               onClick={buildPassword}
-              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-sm font-bold text-white transition-all hover:bg-emerald-500 hover:shadow-[0_0_24px_rgba(16,185,129,0.25)]"
+              disabled={!poolSize}
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-sm font-bold text-white transition-all hover:bg-emerald-500 hover:shadow-[0_0_24px_rgba(16,185,129,0.25)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw size={16} />
               Generate Password
