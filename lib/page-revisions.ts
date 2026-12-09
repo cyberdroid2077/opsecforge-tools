@@ -17,7 +17,7 @@ export const pageRevisions: Record<string, string> = {
   '/agents': '2026-10-14',
   '/blog': '2026-12-01',
   '/contact': '2026-10-23',
-  '/corrections': '2026-12-08',
+  '/corrections': '2026-12-09',
   '/editorial-policy': '2026-10-27',
   '/faq': '2026-12-02',
   '/glossary': '2026-12-03',
@@ -34,7 +34,7 @@ export const pageRevisions: Record<string, string> = {
   '/tools/sql-formatter': '2026-11-19',
   '/tools/unix-timestamp': '2026-11-06',
   '/tools/uuid-generator': '2026-11-14',
-  '/tools/webhook-debugger': '2026-10-23',
+  '/tools/webhook-debugger': '2026-12-09',
 };
 
 /*

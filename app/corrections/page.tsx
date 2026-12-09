@@ -21,6 +21,20 @@ type Entry = {
 
 const entries: Entry[] = [
   {
+    date: '2026-12-09',
+    title: 'Webhook Signature Verifier: pasted CRLF bodies were changed to LF without saying so',
+    body: (
+      <>
+        <p>
+          Until 2026-12-09 the <Link className={linkClass} href="/tools/webhook-debugger">Webhook Signature Verifier</Link> checked whatever the browser returned from the body box. A browser textarea converts pasted CRLF line breaks to LF, so a body that a provider had signed with CRLF line endings was checked as a different body. A signature that was in fact valid was reported as a mismatch, and the page gave no hint of why. The page did say that line endings change the signed bytes, but not that the box itself rewrites them.
+        </p>
+        <p>
+          The page now has a switch for the line endings the provider sent, shows the byte and line-break count of the body that is checked, and, on a mismatch, shows the signature it computed and says if the signature matches a variant of the body, such as the same text with CRLF line endings. If you saw a mismatch here for a body with more than one line, try again with CRLF selected. The tool also accepts Base64 digests for generic HMAC now, which is the form Shopify sends; before that, such a digest was rejected as malformed.
+        </p>
+      </>
+    ),
+  },
+  {
     date: '2026-12-08',
     title: 'JSON Beautifier: output that changed values without saying so',
     body: (

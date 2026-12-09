@@ -26,13 +26,21 @@ import {
   SQL_POSTGRES_GUIDE_EXAMPLE,
   UNIX_GUIDE_EXAMPLE,
   UUID_GUIDE_EXAMPLE,
+  WEBHOOK_BASE64_EXAMPLE,
   WEBHOOK_GITHUB_VECTOR,
+  WEBHOOK_LINE_ENDINGS_EXAMPLE,
   WEBHOOK_REFORMAT_EXAMPLE,
   WEBHOOK_STRIPE_EXAMPLE,
 } from './tool-guide-examples';
 import { dateInputToEpoch, suggestUnit, unixTimestampToDate, type UnixTimestampUnit } from './unix-timestamp';
 import { formatUuidV4 } from './uuid';
-import { verifyGenericWebhook, verifyGitHubWebhook, verifyStripeWebhook } from './webhook-verifier';
+import {
+  applyLineEndings,
+  diagnoseWebhookMismatch,
+  verifyGenericWebhook,
+  verifyGitHubWebhook,
+  verifyStripeWebhook,
+} from './webhook-verifier';
 
 const isoOf = (input: string, unit: UnixTimestampUnit) => {
   const { date, error } = unixTimestampToDate(input, unit);
@@ -279,6 +287,55 @@ describe('webhook guide examples', () => {
     await expect(verify(ex.original)).resolves.toBe(true);
     await expect(verify(ex.reserialized)).resolves.toBe(false);
     await expect(verify(`${ex.original}\n`)).resolves.toBe(false);
+  });
+
+  it('shows what the mismatch output reports for the reformat example', async () => {
+    const ex = WEBHOOK_REFORMAT_EXAMPLE;
+    const base = { provider: 'generic', secret: ex.secret, signature: ex.originalDigest, algorithm: 'sha256' } as const;
+
+    const withNewline = await diagnoseWebhookMismatch({ ...base, payload: `${ex.original}\n` });
+    expect(withNewline.computed?.hex).toBe(ex.trailingNewlineDigest);
+    expect(withNewline.matchingVariants).toEqual(['without the trailing newline']);
+
+    const reserialized = await diagnoseWebhookMismatch({ ...base, payload: ex.reserialized });
+    expect(reserialized.computed?.hex).toBe(ex.reserializedDigest);
+    expect(reserialized.matchingVariants).toEqual([]);
+  });
+
+  it('writes the same HMAC-SHA256 as hex and as the Base64 form Shopify sends', async () => {
+    const ex = WEBHOOK_BASE64_EXAMPLE;
+    const digest = createHmac('sha256', ex.secret).update(ex.payload).digest();
+
+    expect(digest.toString('hex')).toBe(ex.hexDigest);
+    expect(digest.toString('base64')).toBe(ex.base64Digest);
+    for (const signature of [ex.hexDigest, ex.base64Digest]) {
+      await expect(
+        verifyGenericWebhook({ payload: ex.payload, secret: ex.secret, signature, algorithm: 'sha256' }),
+      ).resolves.toBe(true);
+    }
+  });
+
+  it('signs the two-line example differently with LF and CRLF line endings', async () => {
+    const ex = WEBHOOK_LINE_ENDINGS_EXAMPLE;
+    const crlfPayload = ex.payload.replace(/\n/g, '\r\n');
+
+    expect(applyLineEndings(ex.payload, 'crlf')).toBe(crlfPayload);
+    expect(createHmac('sha256', ex.secret).update(ex.payload).digest('hex')).toBe(ex.lfDigest);
+    expect(createHmac('sha256', ex.secret).update(crlfPayload).digest('hex')).toBe(ex.crlfDigest);
+
+    const verify = (payload: string, signature: string) =>
+      verifyGenericWebhook({ payload, secret: ex.secret, signature, algorithm: 'sha256' });
+    await expect(verify(ex.payload, ex.crlfDigest)).resolves.toBe(false);
+    await expect(verify(applyLineEndings(ex.payload, 'crlf'), ex.crlfDigest)).resolves.toBe(true);
+
+    const diagnosis = await diagnoseWebhookMismatch({
+      provider: 'generic',
+      payload: ex.payload,
+      secret: ex.secret,
+      signature: ex.crlfDigest,
+      algorithm: 'sha256',
+    });
+    expect(diagnosis.matchingVariants).toContain('with LF line endings converted to CRLF');
   });
 
   it('verifies the synthetic Stripe header and reports it as outside tolerance today', async () => {
