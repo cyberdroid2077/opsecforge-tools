@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Webhook Signature Verifier - GitHub, Stripe & HMAC',
-  description: 'Paste an exact raw body, signature, and secret to verify GitHub, Stripe, or generic HMAC values locally in your browser. No input upload or storage.',
+  description: 'Verify GitHub, Stripe, or generic HMAC (hex or Base64) webhook signatures in your browser. On a mismatch it shows the digest it computed. No upload.',
   alternates: { canonical: '/tools/webhook-debugger' },
   keywords: ['webhook signature verifier', 'GitHub webhook signature', 'Stripe webhook signature', 'HMAC verification', 'webhook debugging'],
   openGraph: {

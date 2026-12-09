@@ -155,6 +155,22 @@ export const WEBHOOK_REFORMAT_EXAMPLE = {
   trailingNewlineDigest: 'ada8672dbfbe823567c83b4a06911f543c1701c217684731bd271bd9c4d89064',
 } as const;
 
+/** Synthetic HMAC-SHA256 digest written both ways, as hex and as the Base64 form Shopify sends. */
+export const WEBHOOK_BASE64_EXAMPLE = {
+  secret: 'synthetic-shopify-client-secret',
+  payload: '{"id":1001,"topic":"orders/create"}',
+  hexDigest: 'e01c921944b57a31730a9e085160da17d8a9d58553d24b1357ebdbb440a19d76',
+  base64Digest: '4BySGUS1ejFzCp4IUWDaF9ip1YVT0ksTV+vbtEChnXY=',
+} as const;
+
+/** Synthetic two-line body: the same text signed with LF and with CRLF line endings. */
+export const WEBHOOK_LINE_ENDINGS_EXAMPLE = {
+  secret: 'synthetic-line-secret',
+  payload: 'first line\nsecond line',
+  lfDigest: 'f9355f0c1a3e75183beecba411959a0d30ec8282501e6caa6437dd2dc3052c75',
+  crlfDigest: 'cc525cf97aab48c269fbc6800c0686b946638c1736e26813b1ff926aa6d0d095',
+} as const;
+
 export const WEBHOOK_STRIPE_EXAMPLE = {
   secret: 'synthetic-endpoint-secret',
   timestamp: 1700000000,
